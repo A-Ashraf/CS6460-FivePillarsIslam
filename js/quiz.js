@@ -80,11 +80,7 @@ function initQuiz(containerId, questions, pillarName) {
         <button class="btn btn-primary btn-sm" id="quiz-next" style="display:none;">
           ${currentQuestion < questions.length - 1 ? 'Next Question →' : 'See Results →'}
         </button>
-        ${answered 
-          ? `<span class="quiz-counter" style="margin-left:auto;">Score: ${score}/${currentQuestion + 1}</span>`
-          : `<span class="quiz-counter" style="margin-left:auto;">Score: ${score}</span>`
-        }
-      </div>
+        <span class="quiz-counter" style="margin-left:auto;">Score: ${score}/${currentQuestion}</span>      </div>
     `;
 
     /* ───────────────────────────────────────
