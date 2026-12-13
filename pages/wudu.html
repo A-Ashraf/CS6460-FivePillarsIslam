@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Learn how to perform Wudu — the ritual purification before Islamic prayer. A step-by-step guide with video demonstration." />
+  <title>Wudu — Ritual Purification | Five Pillars of Islam</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/images/favicon.svg" />
+  <link rel="stylesheet" href="../css/styles.css" />
+
+  <style>
+    /* ─────────────────────────────────────────
+       LESSON PAGE LAYOUT (same as pillar pages)
+       ───────────────────────────────────────── */
+    .lesson-layout {
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      gap: 2rem;
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 7rem 1.5rem 3rem;
+      position: relative;
+      z-index: 1;
+    }
+    .lesson-sidebar {
+      position: sticky;
+      top: 5rem;
+      max-height: calc(100vh - 6rem);
+      overflow-y: auto;
+      padding: 1.15rem 1.25rem;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-lg);
+    }
+    .sidebar-title {
+      font-family: 'Outfit', sans-serif;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 0.65rem;
+    }
+    .sidebar-nav { display: flex; flex-direction: column; gap: 0.25rem; }
+    .sidebar-link {
+      display: flex; align-items: center; gap: 0.55rem;
+      padding: 0.42rem 0.7rem; border-radius: var(--radius-sm);
+      font-size: 0.84rem; color: var(--text-body);
+      text-decoration: none; transition: all var(--transition);
+    }
+    .sidebar-link:hover { background: rgba(200,151,58,0.08); color: var(--white); }
+    .sidebar-link.active { background: rgba(200,151,58,0.12); color: var(--gold-light); }
+    .sidebar-link.completed { color: var(--correct); }
+    .sidebar-check {
+      width: 18px; height: 18px; border-radius: 50%;
+      border: 2px solid var(--glass-border);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.65rem; flex-shrink: 0;
+    }
+    .sidebar-link.completed .sidebar-check {
+      background: var(--correct); border-color: var(--correct); color: var(--navy);
+    }
+    .lesson-content { max-width: 720px; }
+    .lesson-content h2 {
+      margin-top: 3rem; padding-top: 1.5rem;
+      border-top: 1px solid var(--glass-border);
+    }
+    .lesson-content h2:first-of-type { margin-top: 0; padding-top: 0; border-top: none; }
+
+    /* Key concept callout */
+    .key-concept {
+      background: rgba(200,151,58,0.08);
+      border-left: 4px solid var(--gold);
+      border-radius: 0 var(--radius-md) var(--radius-md) 0;
+      padding: 1.2rem 1.5rem; margin: 1.5rem 0;
+    }
+    .key-concept p { color: var(--cream); font-size: 0.95rem; }
+    .key-concept strong { color: var(--gold-light); }
+
+    /* Bottom nav */
+    .lesson-nav {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-top: 3rem; padding-top: 2rem;
+      border-top: 1px solid var(--glass-border);
+    }
+    .lesson-nav-btn {
+      display: flex; flex-direction: column; gap: 0.2rem; text-decoration: none;
+    }
+    .lesson-nav-btn small { font-size: 0.75rem; color: var(--text-muted); }
+    .lesson-nav-btn span { color: var(--gold-light); font-family: 'Outfit', sans-serif; font-weight: 600; }
+
+    /* ─────────────────────────────────────────
+       WUDU PAGE — ACCENT BLUE (Salah sub-page)
+       ───────────────────────────────────────── */
+    .wudu-accent { border-top: 3px solid #3A82C8; }
+
+    /* Two-column info cards */
+    .info-cols {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+
+    @media (max-width: 768px) {
+      .lesson-layout { grid-template-columns: 1fr; padding-top: 5rem; }
+      .lesson-sidebar { position: static; padding: 1rem; }
+      .sidebar-nav { flex-direction: row; overflow-x: auto; gap: 0.3rem; }
+      .sidebar-link { white-space: nowrap; font-size: 0.8rem; }
+      .info-cols { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- Background pattern -->
+  <div class="geo-pattern"></div>
+
+  <!-- ─────────────────────────────────────────────
+       NAVIGATION BAR
+       ───────────────────────────────────────────── -->
+  <nav class="navbar" id="navbar">
+    <a href="../index.html" class="nav-logo">
+      <span class="star">☪</span> Five Pillars
+    </a>
+    <ul class="nav-links" id="nav-links">
+      <li><a href="../index.html">Home</a></li>
+      <li class="nav-pillars-wrap">
+        <ul class="nav-pillars-group">
+          <li><a href="shahada.html">Shahada</a></li>
+          <li><a href="salah.html">Salah</a></li>
+          <li><a href="zakat.html">Zakat</a></li>
+          <li><a href="sawm.html">Sawm</a></li>
+          <li><a href="hajj.html">Hajj</a></li>
+        </ul>
+      </li>
+      <li><a href="myth-or-fact.html">Myth or Fact</a></li>
+      <li><a href="wudu.html" class="active">Wudu</a></li>
+      <li><a href="eid.html">Eid</a></li>
+      <li><a href="faq.html">FAQ</a></li>
+    </ul>
+    <div class="nav-progress" id="nav-progress">
+      <span>Progress</span>
+      <div class="nav-progress-bar">
+        <div class="nav-progress-fill" id="progress-fill" style="width: 0%"></div>
+      </div>
+      <span id="progress-text">0%</span>
+    </div>
+    <div class="hamburger" id="hamburger" onclick="toggleMenu()">
+      <span></span><span></span><span></span>
+    </div>
+  </nav>
+
+
+  <!-- ─────────────────────────────────────────────
+       LESSON LAYOUT: SIDEBAR + MAIN CONTENT
+       ───────────────────────────────────────────── -->
+  <div class="lesson-layout">
+
+    <!-- LEFT SIDEBAR -->
+    <aside class="lesson-sidebar">
+      <div class="sidebar-title">📚 Lessons</div>
+      <nav class="sidebar-nav">
+        <a href="shahada.html" class="sidebar-link" id="sidebar-shahada">
+          <span class="sidebar-check">1</span> Shahada
+        </a>
+        <a href="salah.html" class="sidebar-link" id="sidebar-salah">
+          <span class="sidebar-check">2</span> Salah
+        </a>
+        <a href="zakat.html" class="sidebar-link" id="sidebar-zakat">
+          <span class="sidebar-check">3</span> Zakat
+        </a>
+        <a href="sawm.html" class="sidebar-link" id="sidebar-sawm">
+          <span class="sidebar-check">4</span> Sawm
+        </a>
+        <a href="hajj.html" class="sidebar-link" id="sidebar-hajj">
+          <span class="sidebar-check">5</span> Hajj
+        </a>
+      </nav>
+
+      <div style="margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--glass-border);">
+        <div class="sidebar-title">📋 On This Page</div>
+        <nav class="sidebar-nav">
+          <a href="#what-is-wudu" class="sidebar-link"><span style="color:var(--gold);">›</span> What Is Wudu?</a>
+          <a href="#steps" class="sidebar-link"><span style="color:var(--gold);">›</span> The 7 Steps</a>
+          <a href="#breaks-wudu" class="sidebar-link"><span style="color:var(--gold);">›</span> What Breaks Wudu?</a>
+          <a href="#demo" class="sidebar-link"><span style="color:var(--gold);">›</span> Watch a Demo</a>
+        </nav>
+      </div>
+    </aside>
+
+
+    <!-- ─────────────────────────────────────────
+         MAIN CONTENT: Wudu Lesson
+         ───────────────────────────────────────── -->
+    <main class="lesson-content">
+
+      <!-- Page Header -->
+      <div class="animate-in">
+        <span class="badge badge-gold">Salah → Wudu</span>
+        <h1 class="mt-2">Wudu — Ritual Purification</h1>
+        <span class="arabic" style="text-align:left;">الوضوء</span>
+        <div class="divider"></div>
+        <p>The ritual washing Muslims perform before each prayer — preparing body and mind to stand before God.</p>
+      </div>
+
+      <!-- ─────────────────────────────────
+           SECTION 1: WHAT IS WUDU?
+           ─────────────────────────────────── -->
+      <h2 id="what-is-wudu" class="animate-in">What Is Wudu?</h2>
+
+      <p class="animate-in">
+        Wudu is the ritual washing Muslims perform before prayer. It's both physical cleanliness and spiritual preparation — entering a state of focus before standing before God.
+      </p>
+
+      <div class="info-cols animate-in mt-2">
+        <div class="card wudu-accent" style="padding:1.2rem;">
+          <div style="font-size:1.4rem; margin-bottom:0.5rem;">🧼</div>
+          <h4 style="font-size:0.95rem; margin-bottom:0.4rem;">Physical Cleanliness</h4>
+          <p style="font-size:0.85rem; color:var(--text-muted);">Washing hands, face, arms, and feet — a simple routine of hygiene that ensures you approach prayer in a state of cleanliness.</p>
+        </div>
+        <div class="card wudu-accent" style="padding:1.2rem;">
+          <div style="font-size:1.4rem; margin-bottom:0.5rem;">🤲</div>
+          <h4 style="font-size:0.95rem; margin-bottom:0.4rem;">Spiritual Readiness</h4>
+          <p style="font-size:0.85rem; color:var(--text-muted);">Transitioning from daily life to prayer — a moment of mindfulness, leaving distractions behind before connecting with God.</p>
+        </div>
+      </div>
+
+
+      <!-- ─────────────────────────────────
+           SECTION 2: THE 7 STEPS OF WUDU
+           ─────────────────────────────────── -->
+      <h2 id="steps" class="animate-in">The 7 Steps of Wudu</h2>
+
+      <p class="animate-in">Follow these steps in order each time you perform Wudu.</p>
+
+      <div class="card animate-in mt-2">
+        <div class="steps-container">
+          <div class="step-item">
+            <div class="step-num">1</div>
+            <div class="step-content">
+              <h4>Intention (Niyyah)</h4>
+              <p>Begin by intending in your heart to perform Wudu for the sake of God.</p>
+            </div>
+          </div>
+          <div class="step-item">
+            <div class="step-num">2</div>
+            <div class="step-content">
+              <h4>Wash Hands</h4>
+              <p>Wash both hands up to the wrists three times.</p>
+            </div>
+          </div>
+          <div class="step-item">
+            <div class="step-num">3</div>
+            <div class="step-content">
+              <h4>Rinse Mouth & Nose</h4>
+              <p>Take water into the mouth and rinse, then sniff water into the nostrils and blow it out, three times each.</p>
+            </div>
+          </div>
+          <div class="step-item">
+            <div class="step-num">4</div>
+            <div class="step-content">
+              <h4>Wash Face</h4>
+              <p>Wash the entire face from hairline to chin, ear to ear, three times.</p>
+            </div>
+          </div>
+          <div class="step-item">
+            <div class="step-num">5</div>
+            <div class="step-content">
+              <h4>Wash Arms</h4>
+              <p>Wash both arms from fingertips to elbows, three times each (right arm first).</p>
+            </div>
+          </div>
+          <div class="step-item">
+            <div class="step-num">6</div>
+            <div class="step-content">
+              <h4>Wipe Head & Ears</h4>
+              <p>Pass wet hands over the head from front to back, then wipe inside and behind the ears once.</p>
+            </div>
+          </div>
+          <div class="step-item">
+            <div class="step-num">7</div>
+            <div class="step-content">
+              <h4>Wash Feet</h4>
+              <p>Wash both feet up to the ankles three times each (right foot first), making sure water reaches between the toes.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+
+      <!-- ─────────────────────────────────
+           SECTION 3: WHAT BREAKS WUDU?
+           ─────────────────────────────────── -->
+      <h2 id="breaks-wudu" class="animate-in">What Breaks Wudu?</h2>
+
+      <p class="animate-in">
+        Once performed, Wudu remains valid until something breaks it. Some of the common things that break Wudu are:
+      </p>
+
+      <div class="card animate-in mt-2" style="padding: 1.2rem 1.8rem;">
+        <ul style="line-height: 2; color: var(--text-body); margin: 0; padding-left: 1.2rem;">
+          <li>Using the bathroom</li>
+          <li>Passing gas</li>
+          <li>Deep sleep</li>
+        </ul>
+      </div>
+
+      <p class="animate-in mt-2 text-muted" style="font-size: 0.9rem;">
+        If any of these occur, simply perform Wudu again before your next prayer.
+      </p>
+
+
+      <!-- ─────────────────────────────────
+           SECTION 4: WATCH A DEMONSTRATION
+           ─────────────────────────────────── -->
+      <h2 id="demo" class="animate-in">Watch a Demonstration</h2>
+
+      <p class="animate-in">Seeing Wudu performed makes the steps much clearer than reading about them.</p>
+
+      <div class="card wudu-accent animate-in mt-2" style="display:flex; align-items:center; justify-content:space-between; gap:1.5rem; flex-wrap:wrap; padding:1.6rem 1.8rem;">
+        <div style="flex:1; min-width:220px;">
+          <div style="font-size:1.5rem; margin-bottom:0.4rem;">🎥</div>
+          <h4 style="margin-bottom:0.35rem;">Watch How to Perform Wudu</h4>
+          <p style="font-size:0.9rem; color:var(--text-muted); margin:0;">
+            Here is a quick step-by-step video showing how Muslims perform Wudu.
+          </p>
+        </div>
+        <a href="https://youtube.com/shorts/L-4-rEkYGe4?si=lKvylwLzoMuqEvmD" target="_blank" rel="noopener" class="btn btn-primary" style="flex-shrink:0;">
+          Watch on YouTube →
+        </a>
+      </div>
+
+
+      <!-- ─────────────────────────────────
+           KEY CONCEPT BOX
+           ─────────────────────────────────── -->
+      <div class="key-concept animate-in">
+        <p><strong>More than hygiene:</strong> Wudu is not just about cleanliness — it's a physical transition from the distractions of daily life into a focused spiritual state. Each washing is a symbolic act of leaving worldly concerns behind before standing in conversation with God.</p>
+      </div>
+
+
+      <!-- Quick Page Check -->
+      <div id="page-check-widget" data-topic="wudu" class="animate-in"></div>
+
+
+      <!-- ─────────────────────────────────
+           BOTTOM NAVIGATION
+           ← Back to Salah (Prayer)
+           ─────────────────────────────────── -->
+      <div class="lesson-nav">
+        <a href="salah.html" class="lesson-nav-btn">
+          <small>← Back to</small>
+          <span>Salah (Prayer)</span>
+        </a>
+        <div></div>
+      </div>
+
+    </main>
+  </div>
+
+
+  <!-- Footer -->
+  <footer class="footer" style="position:relative; z-index:1;">
+    <p>Five Pillars of Islam — An Educational Resource · Created for CS 6460</p>
+  </footer>
+
+
+  <!-- ─────────────────────────────────────────────
+       JAVASCRIPT
+       ───────────────────────────────────────────── -->
+  <script src="../js/progress.js"></script>
+  <script src="../js/main.js"></script>
+
+</body>
+</html>

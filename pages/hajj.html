@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!--
+    PSEUDOCODE — HAJJ LESSON PAGE:
+    1. Meta tags for SEO + responsive viewport
+    2. Load global stylesheet
+    3. Page structure:
+       a. Navbar with active link on "Hajj"
+       b. Lesson sidebar (left) with progress checkmarks
+       c. Main content (right): intro → meaning → who must go →
+          interactive journey map → key rituals walkthrough → quiz
+       d. Bottom nav: Previous (Sawm) / Back to Home
+       e. Footer
+    4. Load JS: progress tracker, quiz engine, main logic
+    5. Initialize quiz with 3 Hajj-specific questions
+  -->
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Learn about Hajj, the Islamic pilgrimage to Mecca — a once-in-a-lifetime journey every able Muslim aspires to make." />
+  <title>Hajj — Pilgrimage | Five Pillars of Islam</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/images/favicon.svg" />
+  <link rel="stylesheet" href="../css/styles.css" />
+
+  <style>
+    /* ─────────────────────────────────────────
+       LESSON PAGE LAYOUT
+       ───────────────────────────────────────── */
+    .lesson-layout {
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      gap: 2rem;
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 7rem 1.5rem 3rem;
+      position: relative;
+      z-index: 1;
+    }
+
+    .lesson-sidebar {
+      position: sticky;
+      top: 5rem;
+      max-height: calc(100vh - 6rem);
+      overflow-y: auto;
+      padding: 1.15rem 1.25rem;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-lg);
+    }
+
+    .sidebar-title {
+      font-family: 'Outfit', sans-serif;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 0.65rem;
+    }
+
+    .sidebar-nav {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+
+    .sidebar-link {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      padding: 0.42rem 0.7rem;
+      border-radius: var(--radius-sm);
+      font-size: 0.84rem;
+      color: var(--text-body);
+      text-decoration: none;
+      transition: all var(--transition);
+    }
+
+    .sidebar-link:hover { background: rgba(200,151,58,0.08); color: var(--white); }
+    .sidebar-link.active { background: rgba(200,151,58,0.12); color: var(--gold-light); }
+    .sidebar-link.completed { color: var(--correct); }
+
+    .sidebar-check {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 2px solid var(--glass-border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.65rem;
+      flex-shrink: 0;
+    }
+    .sidebar-link.completed .sidebar-check {
+      background: var(--correct);
+      border-color: var(--correct);
+      color: var(--navy);
+    }
+
+    .lesson-content { max-width: 720px; }
+
+    .lesson-content h2 {
+      margin-top: 3rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid var(--glass-border);
+    }
+    .lesson-content h2:first-of-type {
+      margin-top: 0;
+      padding-top: 0;
+      border-top: none;
+    }
+
+    .key-concept {
+      background: rgba(200,58,58,0.08);
+      border-left: 4px solid #C83A3A;
+      border-radius: 0 var(--radius-md) var(--radius-md) 0;
+      padding: 1.2rem 1.5rem;
+      margin: 1.5rem 0;
+    }
+    .key-concept p { color: var(--cream); font-size: 0.95rem; }
+    .key-concept strong { color: #F08080; }
+
+    .lesson-nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 3rem;
+      padding-top: 2rem;
+      border-top: 1px solid var(--glass-border);
+    }
+    .lesson-nav-btn {
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+      text-decoration: none;
+    }
+    .lesson-nav-btn small { font-size: 0.75rem; color: var(--text-muted); }
+    .lesson-nav-btn span {
+      color: var(--gold-light);
+      font-family: 'Outfit', sans-serif;
+      font-weight: 600;
+    }
+
+    /* ─────────────────────────────────────────
+       HAJJ JOURNEY MAP
+       Combines a visual site layout (top) with
+       clickable ritual cards (bottom)
+       ───────────────────────────────────────── */
+
+    /* MAP: SVG-style abstract layout of Hajj sites */
+    .hajj-map-wrapper {
+      position: relative;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-lg);
+      padding: 2rem;
+      margin-top: 1.5rem;
+      overflow: hidden;
+    }
+
+    .map-title {
+      font-family: 'Outfit', sans-serif;
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin-bottom: 1.2rem;
+      text-align: center;
+    }
+
+    /* Abstract map using CSS grid to position sites */
+    .hajj-map {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      grid-template-rows: auto auto auto;
+      gap: 0.5rem;
+      position: relative;
+      margin-bottom: 1.5rem;
+    }
+
+    /* Connecting path line behind the nodes */
+    .map-path {
+      position: absolute;
+      top: 50%;
+      left: 10%;
+      right: 10%;
+      height: 2px;
+      background: linear-gradient(90deg, #C83A3A, var(--gold));
+      transform: translateY(-50%);
+      z-index: 0;
+      border-radius: 1px;
+    }
+
+    .map-node {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.4rem;
+      cursor: pointer;
+      padding: 0.6rem 0.3rem;
+      border-radius: var(--radius-md);
+      transition: all var(--transition);
+    }
+
+    .map-node:hover, .map-node.active {
+      background: rgba(200,58,58,0.08);
+    }
+
+    .map-node-dot {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: var(--navy-mid);
+      border: 2px solid rgba(200,58,58,0.4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+      transition: all var(--transition);
+    }
+
+    .map-node.active .map-node-dot,
+    .map-node:hover .map-node-dot {
+      border-color: #C83A3A;
+      background: rgba(200,58,58,0.15);
+      box-shadow: 0 0 16px rgba(200,58,58,0.4);
+      transform: scale(1.1);
+    }
+
+    .map-node-num {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      width: 18px;
+      height: 18px;
+      background: #C83A3A;
+      border-radius: 50%;
+      font-size: 0.6rem;
+      font-weight: 700;
+      color: white;
+      font-family: 'Outfit', sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .map-node-label {
+      font-family: 'Outfit', sans-serif;
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-align: center;
+      transition: color var(--transition);
+    }
+
+    .map-node.active .map-node-label,
+    .map-node:hover .map-node-label {
+      color: #F08080;
+    }
+
+    /* Detail panel: shown below the map when a node is clicked */
+    .map-detail {
+      border-top: 1px solid var(--glass-border);
+      padding-top: 1.2rem;
+      animation: fadeSlideIn 0.3s ease;
+      display: none;
+    }
+
+    .map-detail.show { display: block; }
+
+    .map-detail-header {
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+      margin-bottom: 0.8rem;
+    }
+
+    .map-detail-icon { font-size: 1.8rem; }
+
+    .map-detail-header h4 {
+      color: var(--white);
+      font-size: 1.1rem;
+      margin-bottom: 0.1rem;
+    }
+
+    .map-detail-day {
+      font-size: 0.75rem;
+      color: #F08080;
+      font-family: 'Outfit', sans-serif;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .map-detail p {
+      font-size: 0.92rem;
+      color: var(--text-body);
+      line-height: 1.65;
+    }
+
+    .map-detail .arabic-name {
+      font-family: 'Amiri', serif;
+      font-size: 1.2rem;
+      color: var(--gold-light);
+      direction: rtl;
+      margin-left: auto;
+    }
+
+    /* Navigation arrows for the map detail */
+    .map-detail-nav {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 1rem;
+    }
+
+    .map-nav-btn {
+      background: none;
+      border: 1px solid var(--glass-border);
+      color: var(--text-muted);
+      padding: 0.4rem 0.9rem;
+      border-radius: var(--radius-sm);
+      font-size: 0.82rem;
+      cursor: pointer;
+      transition: all var(--transition);
+      font-family: 'Inter', sans-serif;
+    }
+
+    .map-nav-btn:hover {
+      border-color: var(--gold);
+      color: var(--gold-light);
+    }
+
+    .map-nav-btn:disabled {
+      opacity: 0.3;
+      cursor: not-allowed;
+    }
+
+    /* Step counter dot indicators */
+    .map-dots {
+      display: flex;
+      justify-content: center;
+      gap: 0.4rem;
+      margin-top: 0.8rem;
+    }
+
+    .map-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--glass-border);
+      transition: all var(--transition);
+      cursor: pointer;
+    }
+
+    .map-dot.active {
+      background: #C83A3A;
+      transform: scale(1.3);
+    }
+
+    /* Ihram info box */
+    .ihram-box {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      margin-top: 1.2rem;
+    }
+
+    .ihram-card {
+      padding: 1rem 1.2rem;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-md);
+    }
+
+    .ihram-card h4 { font-size: 0.95rem; color: var(--white); margin-bottom: 0.4rem; }
+    .ihram-card p { font-size: 0.85rem; color: var(--text-muted); }
+    .ihram-card .gender-tag {
+      display: inline-block;
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 0.15rem 0.5rem;
+      border-radius: 999px;
+      margin-bottom: 0.5rem;
+      font-family: 'Outfit', sans-serif;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .gender-tag.men { background: rgba(58,130,200,0.15); color: #7BBCF5; border: 1px solid rgba(58,130,200,0.3); }
+    .gender-tag.women { background: rgba(200,58,138,0.15); color: #F57BBB; border: 1px solid rgba(200,58,138,0.3); }
+
+    @media (max-width: 768px) {
+      .lesson-layout { grid-template-columns: 1fr; padding-top: 5rem; }
+      .lesson-sidebar { position: static; padding: 1rem; }
+      .sidebar-nav { flex-direction: row; overflow-x: auto; gap: 0.3rem; }
+      .sidebar-link { white-space: nowrap; font-size: 0.8rem; }
+      .hajj-map { grid-template-columns: repeat(3, 1fr); }
+      .ihram-box { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- Background pattern -->
+  <div class="geo-pattern"></div>
+
+  <!-- ─────────────────────────────────────────────
+       NAVIGATION BAR — "Hajj" link is active
+       ───────────────────────────────────────────── -->
+  <nav class="navbar" id="navbar">
+    <a href="../index.html" class="nav-logo">
+      <span class="star">☪</span> Five Pillars
+    </a>
+    <ul class="nav-links" id="nav-links">
+      <li><a href="../index.html">Home</a></li>
+      <li class="nav-pillars-wrap">
+        <ul class="nav-pillars-group">
+          <li><a href="shahada.html">Shahada</a></li>
+          <li><a href="salah.html">Salah</a></li>
+          <li><a href="zakat.html">Zakat</a></li>
+          <li><a href="sawm.html">Sawm</a></li>
+          <li><a href="hajj.html" class="active">Hajj</a></li>
+        </ul>
+      </li>
+      <li><a href="myth-or-fact.html">Myth or Fact</a></li>
+      <li><a href="wudu.html">Wudu</a></li>
+      <li><a href="eid.html">Eid</a></li>
+      <li><a href="faq.html">FAQ</a></li>
+    </ul>
+    <div class="nav-progress" id="nav-progress">
+      <span>Progress</span>
+      <div class="nav-progress-bar">
+        <div class="nav-progress-fill" id="progress-fill" style="width: 0%"></div>
+      </div>
+      <span id="progress-text">0%</span>
+    </div>
+    <div class="hamburger" id="hamburger" onclick="toggleMenu()">
+      <span></span><span></span><span></span>
+    </div>
+  </nav>
+
+
+  <!-- ─────────────────────────────────────────────
+       LESSON LAYOUT: SIDEBAR + MAIN CONTENT
+       ───────────────────────────────────────────── -->
+  <div class="lesson-layout">
+
+    <!-- LEFT SIDEBAR -->
+    <aside class="lesson-sidebar">
+      <div class="sidebar-title">📚 Lessons</div>
+      <nav class="sidebar-nav">
+        <a href="shahada.html" class="sidebar-link" id="sidebar-shahada">
+          <span class="sidebar-check">1</span> Shahada
+        </a>
+        <a href="salah.html" class="sidebar-link" id="sidebar-salah">
+          <span class="sidebar-check">2</span> Salah
+        </a>
+        <a href="zakat.html" class="sidebar-link" id="sidebar-zakat">
+          <span class="sidebar-check">3</span> Zakat
+        </a>
+        <a href="sawm.html" class="sidebar-link" id="sidebar-sawm">
+          <span class="sidebar-check">4</span> Sawm
+        </a>
+        <a href="hajj.html" class="sidebar-link active" id="sidebar-hajj">
+          <span class="sidebar-check">5</span> Hajj
+        </a>
+      </nav>
+
+      <div style="margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--glass-border);">
+        <div class="sidebar-title">📋 On This Page</div>
+        <nav class="sidebar-nav">
+          <a href="#intro" class="sidebar-link"><span style="color:var(--gold);">›</span> Introduction</a>
+          <a href="#meaning" class="sidebar-link"><span style="color:var(--gold);">›</span> The Meaning</a>
+          <a href="#who-goes" class="sidebar-link"><span style="color:var(--gold);">›</span> Who Must Go?</a>
+          <a href="#ihram" class="sidebar-link"><span style="color:var(--gold);">›</span> Entering Ihram</a>
+          <a href="#journey" class="sidebar-link"><span style="color:var(--gold);">›</span> The Journey Map</a>
+          <a href="#quiz" class="sidebar-link"><span style="color:var(--gold);">›</span> Quiz</a>
+          <a href="#page-check-widget" class="sidebar-link"><span style="color:var(--gold);">›</span> Quick Check</a>
+        </nav>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="lesson-content">
+
+      <!-- Page Header -->
+      <div class="animate-in">
+        <span class="badge badge-gold">Pillar 5 of 5</span>
+        <h1 class="mt-2">Hajj</h1>
+        <span class="arabic" style="text-align:left;">الحج</span>
+        <div class="divider"></div>
+        <p>The sacred pilgrimage to Mecca — a once-in-a-lifetime journey every able Muslim aspires to make, tracing the footsteps of the Prophet Ibrahim and the founding moments of Islamic faith.</p>
+      </div>
+
+      <div class="card animate-in mt-2" style="padding: 1.2rem 1.5rem;">
+        <div style="display:grid; grid-template-columns: repeat(4,1fr); gap:1rem; text-align:center;">
+          <div>
+            <div style="font-size:1.6rem; font-weight:800; font-family:'Outfit',sans-serif; color:#F08080;">2M+</div>
+            <div style="font-size:0.8rem; color:var(--text-muted); margin-top:0.2rem;">Pilgrims per year</div>
+          </div>
+          <div>
+            <div style="font-size:1.6rem; font-weight:800; font-family:'Outfit',sans-serif; color:#F08080;">5</div>
+            <div style="font-size:0.8rem; color:var(--text-muted); margin-top:0.2rem;">Days of rituals</div>
+          </div>
+          <div>
+            <div style="font-size:1.6rem; font-weight:800; font-family:'Outfit',sans-serif; color:#F08080;">1×</div>
+            <div style="font-size:0.8rem; color:var(--text-muted); margin-top:0.2rem;">In a lifetime</div>
+          </div>
+          <div>
+            <div style="font-size:1.6rem; font-weight:800; font-family:'Outfit',sans-serif; color:#F08080;">5th</div>
+            <div style="font-size:0.8rem; color:var(--text-muted); margin-top:0.2rem;">Pillar of Islam</div>
+          </div>
+        </div>
+      </div>
+
+
+      <!-- ─────────────────────────────────
+           SECTION 1: INTRODUCTION
+           ─────────────────────────────────── -->
+      <h2 id="intro" class="animate-in">What Is Hajj?</h2>
+
+      <p class="animate-in">
+        Hajj is the fifth pillar of Islam — an annual pilgrimage to Mecca, Saudi Arabia, during the Islamic month of Dhul Hijjah. Every able-bodied, financially capable Muslim must perform it at least once. With over 2 million pilgrims gathering each year, it is one of the largest human gatherings on Earth.
+      </p>
+
+      <div class="grid-2 animate-in mt-2" style="gap:1rem;">
+        <div class="card" style="padding:1.2rem; border-top:3px solid #C83A3A;">
+          <div style="font-size:1.4rem; margin-bottom:0.5rem;">👣</div>
+          <h4 style="font-size:0.95rem; margin-bottom:0.4rem;">Retracing history</h4>
+          <p style="font-size:0.85rem; color:var(--text-muted);">Every ritual reenacts events from the Prophet Ibrahim's (Abraham's) life — connecting pilgrims to a story of faith spanning millennia.</p>
+        </div>
+        <div class="card" style="padding:1.2rem; border-top:3px solid #C83A3A;">
+          <div style="font-size:1.4rem; margin-bottom:0.5rem;">✨</div>
+          <h4 style="font-size:0.95rem; margin-bottom:0.4rem;">Spiritual renewal</h4>
+          <p style="font-size:0.85rem; color:var(--text-muted);">Those who complete Hajj are said to return with sins forgiven, earning the title Hajji (men) or Hajja (women). It's a once-in-a-lifetime reset.</p>
+        </div>
+      </div>
+
+
+      <!-- ─────────────────────────────────
+           SECTION 2: THE MEANING
+           ─────────────────────────────────── -->
+      <h2 id="meaning" class="animate-in">The Meaning of Hajj</h2>
+
+      <div class="key-concept animate-in">
+        <span class="arabic" style="font-size: 1.4rem; text-align: center;">وَلِلَّهِ عَلَى النَّاسِ حِجُّ الْبَيْتِ مَنِ اسْتَطَاعَ إِلَيْهِ سَبِيلًا</span>
+        <p class="mt-2" style="text-align:center;">
+          <strong>"Pilgrimage to the House is a duty owed to God by all who can make their way there." — Quran 3:97</strong>
+        </p>
+      </div>
+
+      <p class="animate-in">
+        Millions of pilgrims — all dressed in simple white cloth with no markers of wealth or rank — stand together as equals before God, seeking forgiveness and a fresh start.
+      </p>
+
+
+      <!-- ─────────────────────────────────
+           SECTION 3: WHO MUST GO
+           ─────────────────────────────────── -->
+      <h2 id="who-goes" class="animate-in">Who Must Perform Hajj?</h2>
+
+      <p class="animate-in">
+        Hajj is only required once in a lifetime for those who are physically and financially able.
+      </p>
+
+      <div class="card animate-in mt-2">
+        <div class="steps-container">
+          <div class="step-item">
+            <div class="step-num">☪️</div>
+            <div class="step-content">
+              <h4>Muslim</h4>
+              <p>An Islamic act of worship required only for Muslims.</p>
+            </div>
+          </div>
+          <div class="step-item">
+            <div class="step-num">🧠</div>
+            <div class="step-content">
+              <h4>Healthy Adults</h4>
+              <p>Applies only to adults who are ready and able — children are exempt.</p>
+            </div>
+          </div>
+          <div class="step-item">
+            <div class="step-num">💪</div>
+            <div class="step-content">
+              <h4>Physically Able</h4>
+              <p>Anyone ill or physically unable is completely exempt from traveling.</p>
+            </div>
+          </div>
+          <div class="step-item">
+            <div class="step-num">💰</div>
+            <div class="step-content">
+              <h4>Financially Able</h4>
+              <p>Only required if you can afford the trip without debt or hardship to your family.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+
+      <!-- ─────────────────────────────────
+           SECTION 4: IHRAM
+           ─────────────────────────────────── -->
+      <h2 id="ihram" class="animate-in">Entering Ihram: Simple Equality</h2>
+
+      <p class="animate-in">
+        Before arriving in Mecca, pilgrims enter a peaceful state called <strong class="text-gold">Ihram</strong> by putting on simple clothing.
+      </p>
+
+      <div class="ihram-box animate-in">
+        <div class="ihram-card">
+          <span class="gender-tag men">Men</span>
+          <h4>Two Plain White Cloths</h4>
+          <p>Simple unsewn white garments and sandals — removing all signs of wealth or status.</p>
+        </div>
+        <div class="ihram-card">
+          <span class="gender-tag women">Women</span>
+          <h4>Modest Clothing</h4>
+          <p>Comfortable, modest everyday clothes of any color, with face and hands uncovered.</p>
+        </div>
+      </div>
+
+      <p class="animate-in mt-3">
+        Pilgrims also avoid arguments, perfumes, or harming any living thing — standing side by side in simple clothes as equals before God.
+      </p>
+
+
+      <!-- ─────────────────────────────────
+           SECTION 5: INTERACTIVE JOURNEY MAP
+           ─────────────────────────────────── -->
+      <h2 id="journey" class="animate-in">The Hajj Journey: Interactive Map</h2>
+      <p class="animate-in">
+        Click each site on the map to explore what happens there, then use the arrows to walk through the journey in order.
+      </p>
+
+      <div class="hajj-map-wrapper animate-in">
+        <div class="map-title">🗺️ The Five Days of Hajj — Click a Site to Explore</div>
+
+        <!-- Visual map nodes -->
+        <div class="hajj-map" id="hajj-map">
+          <!-- Connecting path behind nodes -->
+          <div class="map-path"></div>
+
+          <div class="map-node" onclick="showStop(0)" id="node-0">
+            <div class="map-node-dot">🕋</div>
+            <div class="map-node-num">1</div>
+            <div class="map-node-label">Mecca &amp;<br>Tawaf</div>
+          </div>
+          <div class="map-node" onclick="showStop(1)" id="node-1">
+            <div class="map-node-dot">🏕️</div>
+            <div class="map-node-num">2</div>
+            <div class="map-node-label">Mina</div>
+          </div>
+          <div class="map-node" onclick="showStop(2)" id="node-2">
+            <div class="map-node-dot">🌅</div>
+            <div class="map-node-num">3</div>
+            <div class="map-node-label">Mount<br>Arafat</div>
+          </div>
+          <div class="map-node" onclick="showStop(3)" id="node-3">
+            <div class="map-node-dot">⭐</div>
+            <div class="map-node-num">4</div>
+            <div class="map-node-label">Muzdalifah</div>
+          </div>
+          <div class="map-node" onclick="showStop(4)" id="node-4">
+            <div class="map-node-dot">🪨</div>
+            <div class="map-node-num">5</div>
+            <div class="map-node-label">Jamarat<br>Stoning</div>
+          </div>
+        </div>
+
+        <!-- Detail panel -->
+        <div class="map-detail" id="map-detail">
+          <div class="map-detail-header">
+            <div class="map-detail-icon" id="detail-icon"></div>
+            <div>
+              <div class="map-detail-day" id="detail-day"></div>
+              <h4 id="detail-title"></h4>
+            </div>
+            <span class="arabic-name" id="detail-arabic"></span>
+          </div>
+          <p id="detail-text"></p>
+          <div class="map-detail-nav">
+            <button class="map-nav-btn" id="btn-prev" onclick="navigateStop(-1)">← Previous</button>
+            <button class="map-nav-btn" id="btn-next" onclick="navigateStop(1)">Next →</button>
+          </div>
+          <div class="map-dots" id="map-dots"></div>
+        </div>
+      </div>
+
+
+      <!-- ─────────────────────────────────
+           SECTION 6: QUIZ
+           ─────────────────────────────────── -->
+      <h2 id="quiz" class="animate-in">Test Your Understanding</h2>
+      <p class="animate-in">Answer these 3 questions to check what you've learned about Hajj.</p>
+
+      <div class="card animate-in mt-2">
+        <div id="hajj-quiz"></div>
+      </div>
+
+
+      <!-- Quick Page Check -->
+      <div id="page-check-widget" data-topic="hajj" class="animate-in"></div>
+
+
+      <!-- BOTTOM NAVIGATION -->
+      <div class="lesson-nav">
+        <a href="sawm.html" class="lesson-nav-btn">
+          <small>← Previous Lesson</small>
+          <span>Sawm (Fasting)</span>
+        </a>
+        <a href="../index.html" class="lesson-nav-btn" style="text-align:right;">
+          <small>Journey Complete! →</small>
+          <span>Back to Home</span>
+        </a>
+      </div>
+
+    </main>
+  </div>
+
+
+  <!-- Footer -->
+  <footer class="footer" style="position:relative; z-index:1;">
+    <p>Five Pillars of Islam — An Educational Resource · Created for CS 6460</p>
+  </footer>
+
+
+  <!-- ─────────────────────────────────────────────
+       JAVASCRIPT
+       ───────────────────────────────────────────── -->
+  <script src="../js/progress.js"></script>
+  <script src="../js/quiz.js"></script>
+  <script src="../js/main.js"></script>
+
+  <script>
+    /* ─────────────────────────────────────────
+       HAJJ JOURNEY STOPS DATA
+       Each stop has: icon, day label, title,
+       Arabic name, and explanatory text
+       ───────────────────────────────────────── */
+    const hajjStops = [
+      {
+        icon: '🕋',
+        day: 'Day 1 — Mecca',
+        title: 'Mecca: Tawaf & Sa\'i',
+        arabic: 'الطواف والسعي',
+        text: 'Pilgrims begin by circling the Kaaba seven times counterclockwise in unified prayer, a symbol of humanity revolving around One God. Next, they walk seven times between the hills of Safa and Marwa — remembering Hajar\'s determined search for water for her infant son Ismail, honoring a mother\'s love and faith.'
+      },
+      {
+        icon: '🏕️',
+        day: 'Day 1 (Evening) — Mina',
+        title: 'Mina: The Tent City',
+        arabic: 'منى',
+        text: 'Pilgrims travel to Mina — a vast valley filled with over 100,000 tents where millions stay together in community, quiet prayer, and reflection before the biggest day of Hajj.'
+      },
+      {
+        icon: '🌅',
+        day: 'Day 2 — Mount Arafat',
+        title: 'Mount Arafat: Day of Equality',
+        arabic: 'عرفات',
+        text: 'The most essential moment of Hajj: millions gather together from noon until sunset in prayer, reflection, and seeking forgiveness. Here in 632 CE, the Prophet Muhammad delivered his Final Sermon declaring human equality: "An Arab has no superiority over a non-Arab, nor a white person over a black person — except through goodness."'
+      },
+      {
+        icon: '⭐',
+        day: 'Night of Day 2 — Muzdalifah',
+        title: 'Muzdalifah: Under the Stars',
+        arabic: 'المزدلفة',
+        text: 'After sunset, pilgrims spend the night under the open sky on an open plain — no luxury hotels, no dividers, millions resting peacefully side by side beneath the stars while gathering small pebbles for the next day.'
+      },
+      {
+        icon: '🪨',
+        day: 'Days 3–5 — Mina & Eid al-Adha',
+        title: 'Jamarat: Rejecting Negativity',
+        arabic: 'الجمرات',
+        text: 'Pilgrims toss small pebbles at three pillars to symbolize rejecting evil and temptation, just as Abraham did. Families then celebrate Eid al-Adha worldwide — sharing food with neighbors and the poor — before pilgrims make one final farewell circle around the Kaaba.'
+      }
+    ];
+
+    let currentStop = -1; /* -1 means no stop selected yet */
+
+
+    /* ─────────────────────────────────────────
+       SHOW A SPECIFIC STOP
+       PSEUDOCODE:
+       1. Update active state on map nodes
+       2. Populate detail panel with stop data
+       3. Show detail panel
+       4. Update prev/next button states
+       5. Update dot indicators
+       ───────────────────────────────────────── */
+    function showStop(index) {
+      currentStop = index;
+
+      /* Update active node styling */
+      document.querySelectorAll('.map-node').forEach(function(node, i) {
+        node.classList.toggle('active', i === index);
+      });
+
+      /* Populate detail panel */
+      const stop = hajjStops[index];
+      document.getElementById('detail-icon').textContent  = stop.icon;
+      document.getElementById('detail-day').textContent   = stop.day;
+      document.getElementById('detail-title').textContent = stop.title;
+      document.getElementById('detail-arabic').textContent = stop.arabic;
+      document.getElementById('detail-text').textContent  = stop.text;
+
+      /* Update nav buttons */
+      document.getElementById('btn-prev').disabled = (index === 0);
+      document.getElementById('btn-next').disabled = (index === hajjStops.length - 1);
+
+      /* Update dot indicators */
+      buildDots(index);
+
+      /* Show the panel */
+      const detail = document.getElementById('map-detail');
+      detail.classList.add('show');
+    }
+
+
+    /* ─────────────────────────────────────────
+       NAVIGATE BETWEEN STOPS
+       ───────────────────────────────────────── */
+    function navigateStop(direction) {
+      const next = currentStop + direction;
+      if (next >= 0 && next < hajjStops.length) {
+        showStop(next);
+      }
+    }
+
+
+    /* ─────────────────────────────────────────
+       BUILD DOT INDICATORS
+       ───────────────────────────────────────── */
+    function buildDots(activeIndex) {
+      const dotsEl = document.getElementById('map-dots');
+      dotsEl.innerHTML = '';
+      hajjStops.forEach(function(_, i) {
+        const dot = document.createElement('div');
+        dot.className = 'map-dot' + (i === activeIndex ? ' active' : '');
+        dot.onclick = function() { showStop(i); };
+        dotsEl.appendChild(dot);
+      });
+    }
+
+    /* Auto-open the first stop on load */
+    window.addEventListener('load', function() {
+      showStop(0);
+    });
+
+
+    /* ─────────────────────────────────────────
+       HAJJ QUIZ QUESTIONS
+       ───────────────────────────────────────── */
+    const hajjQuestions = [
+      {
+        question: "What is the single most important ritual of Hajj, without which the pilgrimage is invalid?",
+        options: [
+          "The Tawaf — circling the Kaaba seven times",
+          "The Stoning of the Devil at the Jamarat",
+          "The Standing at Mount Arafat (Wuquf)",
+          "Collecting pebbles at Muzdalifah"
+        ],
+        correct: 2,
+        explanation: "The Standing (Wuquf) at the Plain of Arafat on the 9th of Dhul Hijjah is the most essential Hajj ritual — a pilgrim who misses it must redo the entire Hajj the following year. It is a day of intense prayer, reflection, and closeness to God."
+      },
+      {
+        question: "What does entering 'Ihram' involve for male pilgrims?",
+        options: [
+          "Wearing elaborate ceremonial robes decorated in gold",
+          "Two plain white unsewn cloths, with restrictions on perfume, cutting hair, and arguments",
+          "A three-day fast before entering Mecca",
+          "Carrying a copy of the Quran at all times"
+        ],
+        correct: 1,
+        explanation: "Male pilgrims wear two plain white unsewn cloths (Izaar and Rida) — one around the waist, one over the shoulder. While in Ihram, they must avoid: cutting hair or nails, using scented products, hunting, arguments, and other specified actions. The simple garment symbolizes equality before God."
+      },
+      {
+        question: "The Stoning of the Devil (Jamarat) and animal sacrifice during Hajj commemorate which event?",
+        options: [
+          "The night the Quran was first revealed to Muhammad",
+          "The migration of the Prophet from Mecca to Medina",
+          "Ibrahim's willingness to sacrifice his son and his rejection of Satan's temptations",
+          "The first Muslims' return to Mecca after years in exile"
+        ],
+        correct: 2,
+        explanation: "The Jamarat stoning reenacts Ibrahim's rejection of Satan's attempts to dissuade him from obeying God. The animal sacrifice (Qurbani) commemorates God replacing Ibrahim's son with a ram at the last moment. This event is also celebrated worldwide as Eid al-Adha — the Festival of Sacrifice."
+      }
+    ];
+
+    /* Initialize the Hajj quiz */
+    initQuiz('hajj-quiz', hajjQuestions, 'hajj');
+  </script>
+
+</body>
+</html>

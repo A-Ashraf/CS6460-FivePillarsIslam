@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Learn about Eid al-Fitr and Eid al-Adha — the two most joyful celebrations in Islam." />
+  <title>Eid — Islamic Celebrations | Five Pillars of Islam</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/images/favicon.svg" />
+  <link rel="stylesheet" href="../css/styles.css" />
+
+  <style>
+    /* ─────────────────────────────────────────
+       LESSON PAGE LAYOUT (shared across pillar pages)
+       ───────────────────────────────────────── */
+    .lesson-layout {
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      gap: 2rem;
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 7rem 1.5rem 3rem;
+      position: relative;
+      z-index: 1;
+    }
+
+    .lesson-sidebar {
+      position: sticky;
+      top: 5rem;
+      max-height: calc(100vh - 6rem);
+      overflow-y: auto;
+      padding: 1.15rem 1.25rem;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-lg);
+    }
+
+    .sidebar-title {
+      font-family: 'Outfit', sans-serif;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 0.65rem;
+    }
+
+    .sidebar-nav {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+
+    .sidebar-link {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      padding: 0.42rem 0.7rem;
+      border-radius: var(--radius-sm);
+      font-size: 0.84rem;
+      color: var(--text-body);
+      text-decoration: none;
+      transition: all var(--transition);
+    }
+
+    .sidebar-link:hover { background: rgba(200,151,58,0.08); color: var(--white); }
+    .sidebar-link.active { background: rgba(200,151,58,0.12); color: var(--gold-light); }
+    .sidebar-link.completed { color: var(--correct); }
+
+    .sidebar-check {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 2px solid var(--glass-border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.65rem;
+      flex-shrink: 0;
+    }
+    .sidebar-link.completed .sidebar-check {
+      background: var(--correct);
+      border-color: var(--correct);
+      color: var(--navy);
+    }
+
+    .lesson-content { max-width: 720px; }
+
+    .lesson-content h2 {
+      margin-top: 3rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid var(--glass-border);
+    }
+    .lesson-content h2:first-of-type {
+      margin-top: 0;
+      padding-top: 0;
+      border-top: none;
+    }
+
+    .key-concept {
+      background: rgba(200,151,58,0.08);
+      border-left: 4px solid var(--gold);
+      border-radius: 0 var(--radius-md) var(--radius-md) 0;
+      padding: 1.2rem 1.5rem;
+      margin: 1.5rem 0;
+    }
+    .key-concept p { color: var(--cream); font-size: 0.95rem; }
+    .key-concept strong { color: var(--gold-light); }
+
+    .lesson-nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 3rem;
+      padding-top: 2rem;
+      border-top: 1px solid var(--glass-border);
+    }
+    .lesson-nav-btn {
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+      text-decoration: none;
+    }
+    .lesson-nav-btn small { font-size: 0.75rem; color: var(--text-muted); }
+    .lesson-nav-btn span {
+      color: var(--gold-light);
+      font-family: 'Outfit', sans-serif;
+      font-weight: 600;
+    }
+
+    /* ─────────────────────────────────────────
+       COMPARISON TABLE (Eid al-Fitr vs Eid al-Adha)
+       ───────────────────────────────────────── */
+    .compare-table { width: 100%; border-collapse: collapse; margin-top: 1.2rem; }
+    .compare-table th, .compare-table td { padding: 0.8rem 1rem; text-align: left; border-bottom: 1px solid var(--glass-border); font-size: 0.9rem; }
+    .compare-table th { font-family: 'Outfit', sans-serif; font-weight: 600; color: var(--gold-light); background: rgba(200,151,58,0.06); }
+    .compare-table td { color: var(--text-body); }
+    .compare-table tr:last-child td { border-bottom: none; }
+    .compare-table tr:hover td { background: rgba(255,255,255,0.02); }
+
+    /* ─────────────────────────────────────────
+       EID-SPECIFIC: Culture / highlight card grids
+       ───────────────────────────────────────── */
+    .eid-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1rem;
+      margin-top: 1.2rem;
+    }
+    .eid-grid-4 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1rem;
+      margin-top: 1.2rem;
+    }
+    .eid-card {
+      padding: 1.2rem;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-md);
+      border-top: 3px solid var(--gold);
+      transition: all var(--transition);
+    }
+    .eid-card:hover {
+      border-color: rgba(200,151,58,0.4);
+      background: rgba(200,151,58,0.04);
+    }
+    .eid-card .card-icon { font-size: 1.5rem; margin-bottom: 0.5rem; }
+    .eid-card h4 { font-size: 0.95rem; color: var(--white); margin-bottom: 0.3rem; }
+    .eid-card p { font-size: 0.85rem; color: var(--text-muted); }
+
+    @media (max-width: 768px) {
+      .lesson-layout { grid-template-columns: 1fr; padding-top: 5rem; }
+      .lesson-sidebar { position: static; padding: 1rem; }
+      .sidebar-nav { flex-direction: row; overflow-x: auto; gap: 0.3rem; }
+      .sidebar-link { white-space: nowrap; font-size: 0.8rem; }
+      .eid-grid-3 { grid-template-columns: 1fr; }
+      .eid-grid-4 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- Background pattern -->
+  <div class="geo-pattern"></div>
+
+  <!-- ─────────────────────────────────────────────
+       NAVIGATION BAR
+       ───────────────────────────────────────────── -->
+  <nav class="navbar" id="navbar">
+    <a href="../index.html" class="nav-logo"><span class="star">☪</span> Five Pillars</a>
+    <ul class="nav-links" id="nav-links">
+      <li><a href="../index.html">Home</a></li>
+      <li class="nav-pillars-wrap">
+        <ul class="nav-pillars-group">
+          <li><a href="shahada.html">Shahada</a></li>
+          <li><a href="salah.html">Salah</a></li>
+          <li><a href="zakat.html">Zakat</a></li>
+          <li><a href="sawm.html">Sawm</a></li>
+          <li><a href="hajj.html">Hajj</a></li>
+        </ul>
+      </li>
+      <li><a href="myth-or-fact.html">Myth or Fact</a></li>
+      <li><a href="wudu.html">Wudu</a></li>
+      <li><a href="eid.html" class="active">Eid</a></li>
+      <li><a href="faq.html">FAQ</a></li>
+    </ul>
+    <div class="nav-progress" id="nav-progress">
+      <span>Progress</span>
+      <div class="nav-progress-bar"><div class="nav-progress-fill" id="progress-fill" style="width:0%"></div></div>
+      <span id="progress-text">0%</span>
+    </div>
+    <div class="hamburger" id="hamburger" onclick="toggleMenu()"><span></span><span></span><span></span></div>
+  </nav>
+
+
+  <!-- ─────────────────────────────────────────────
+       LESSON LAYOUT: SIDEBAR + MAIN CONTENT
+       ───────────────────────────────────────────── -->
+  <div class="lesson-layout">
+
+    <!-- LEFT SIDEBAR -->
+    <aside class="lesson-sidebar">
+      <div class="sidebar-title">📚 Lessons</div>
+      <nav class="sidebar-nav">
+        <a href="shahada.html" class="sidebar-link" id="sidebar-shahada">
+          <span class="sidebar-check">1</span> Shahada
+        </a>
+        <a href="salah.html" class="sidebar-link" id="sidebar-salah">
+          <span class="sidebar-check">2</span> Salah
+        </a>
+        <a href="zakat.html" class="sidebar-link" id="sidebar-zakat">
+          <span class="sidebar-check">3</span> Zakat
+        </a>
+        <a href="sawm.html" class="sidebar-link" id="sidebar-sawm">
+          <span class="sidebar-check">4</span> Sawm
+        </a>
+        <a href="hajj.html" class="sidebar-link" id="sidebar-hajj">
+          <span class="sidebar-check">5</span> Hajj
+        </a>
+      </nav>
+
+      <div style="margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--glass-border);">
+        <div class="sidebar-title">📋 On This Page</div>
+        <nav class="sidebar-nav">
+          <a href="#what-is-eid" class="sidebar-link"><span style="color:var(--gold);">›</span> What Is Eid?</a>
+          <a href="#eid-al-fitr" class="sidebar-link"><span style="color:var(--gold);">›</span> Eid al-Fitr</a>
+          <a href="#eid-al-adha" class="sidebar-link"><span style="color:var(--gold);">›</span> Eid al-Adha</a>
+          <a href="#celebrations" class="sidebar-link"><span style="color:var(--gold);">›</span> Celebrations Worldwide</a>
+          <a href="#comparison" class="sidebar-link"><span style="color:var(--gold);">›</span> Comparison</a>
+        </nav>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="lesson-content">
+
+      <!-- Page Header -->
+      <div class="animate-in">
+        <span class="badge badge-gold">Islamic Celebrations</span>
+        <h1 class="mt-2">Eid — The Two Celebrations</h1>
+        <span class="arabic" style="text-align:left;">عيد</span>
+        <div class="divider"></div>
+        <p>The two most joyful days in the Islamic calendar — marking the end of Ramadan and the completion of Hajj.</p>
+      </div>
+
+      <!-- ─────────────────────────────────
+           SECTION 1: WHAT IS EID?
+           ─────────────────────────────────── -->
+      <h2 id="what-is-eid" class="animate-in">What Is Eid?</h2>
+
+      <p class="animate-in">
+        Eid means "festival" or "celebration" in Arabic. Muslims celebrate two major Eids each year — both are days of gratitude, prayer, family, and community. They are the only two holidays that are universally celebrated by all Muslims.
+      </p>
+
+
+      <!-- ─────────────────────────────────
+           SECTION 2: EID AL-FITR
+           ─────────────────────────────────── -->
+      <h2 id="eid-al-fitr" class="animate-in">Eid al-Fitr — The Festival of Breaking the Fast</h2>
+
+      <p class="animate-in">
+        Eid al-Fitr comes at the end of Ramadan (the month of fasting). After 29 or 30 days of fasting from dawn to sunset, Muslims celebrate with a day of joy, gratitude, and togetherness.
+      </p>
+
+      <div class="eid-grid-3 animate-in">
+        <div class="eid-card">
+          <div class="card-icon">🕌</div>
+          <h4>Eid Prayer</h4>
+          <p>A special congregational prayer held in the morning, usually at a large outdoor area or mosque.</p>
+        </div>
+        <div class="eid-card">
+          <div class="card-icon">🍬</div>
+          <h4>Feasts &amp; Sweets</h4>
+          <p>Families gather for large meals. Traditional sweets and dishes vary by culture — from baklava to biryani to maamoul.</p>
+        </div>
+        <div class="eid-card">
+          <div class="card-icon">🎁</div>
+          <h4>Gifts &amp; New Clothes</h4>
+          <p>Children receive gifts and money (Eidiya). Many families buy new clothes specifically for Eid day.</p>
+        </div>
+      </div>
+
+      <div class="key-concept animate-in">
+        <p>Before Eid prayer, every Muslim must pay <strong>Zakat al-Fitr</strong> — a small charity (usually about $10–15 per person) so that even the poorest families can celebrate Eid with food and joy.</p>
+      </div>
+
+
+      <!-- ─────────────────────────────────
+           SECTION 3: EID AL-ADHA
+           ─────────────────────────────────── -->
+      <h2 id="eid-al-adha" class="animate-in">Eid al-Adha — The Festival of Sacrifice</h2>
+
+      <p class="animate-in">
+        Eid al-Adha falls during the Hajj pilgrimage season and commemorates the story of Prophet Ibrahim (Abraham), who was willing to sacrifice his son in obedience to God. God replaced his son with a ram at the last moment — a test of faith.
+      </p>
+
+      <div class="eid-grid-3 animate-in">
+        <div class="eid-card">
+          <div class="card-icon">🐑</div>
+          <h4>The Sacrifice (Qurbani)</h4>
+          <p>Muslims who can afford it sacrifice an animal (usually a sheep or goat). The meat is divided into three equal parts: one-third for the family, one-third for neighbors/friends, and one-third for the poor.</p>
+        </div>
+        <div class="eid-card">
+          <div class="card-icon">🕌</div>
+          <h4>Eid Prayer</h4>
+          <p>Like Eid al-Fitr, it begins with a special congregational morning prayer.</p>
+        </div>
+        <div class="eid-card">
+          <div class="card-icon">🤝</div>
+          <h4>Community &amp; Sharing</h4>
+          <p>The emphasis is on generosity — sharing food, visiting family, and ensuring no one in the community goes hungry.</p>
+        </div>
+      </div>
+
+      <div class="key-concept animate-in">
+        <p>Eid al-Adha is not about the animal — it's about the willingness to give up what you value most for the sake of God. The Quran says: <strong>"It is not their meat nor their blood that reaches God — it is your piety that reaches Him."</strong> (22:37)</p>
+      </div>
+
+
+      <!-- ─────────────────────────────────
+           SECTION 4: CELEBRATIONS WORLDWIDE
+           ─────────────────────────────────── -->
+      <h2 id="celebrations" class="animate-in">How Muslims Celebrate Around the World</h2>
+
+      <p class="animate-in">
+        While the prayers and core traditions are the same everywhere, Eid celebrations look beautifully different across cultures.
+      </p>
+
+      <div class="eid-grid-4 animate-in">
+        <div class="eid-card">
+          <div class="card-icon">🇪🇬</div>
+          <h4>Middle East</h4>
+          <p>Large family gatherings, kahk cookies (Egypt), ma'amoul pastries, children playing in parks.</p>
+        </div>
+        <div class="eid-card">
+          <div class="card-icon">🇮🇩</div>
+          <h4>Southeast Asia</h4>
+          <p>Visiting elders to ask forgiveness (Indonesia's "mudik" tradition), ketupat rice cakes, open houses.</p>
+        </div>
+        <div class="eid-card">
+          <div class="card-icon">🇳🇬</div>
+          <h4>West Africa</h4>
+          <p>Colorful new outfits, community feasts, drumming and celebrations in town squares.</p>
+        </div>
+        <div class="eid-card">
+          <div class="card-icon">🇺🇸</div>
+          <h4>Western Countries</h4>
+          <p>Eid carnivals and community events, potluck meals at mosques, taking the day off work/school.</p>
+        </div>
+      </div>
+
+
+      <!-- ─────────────────────────────────
+           SECTION 5: COMPARISON TABLE
+           ─────────────────────────────────── -->
+      <h2 id="comparison" class="animate-in">Side by Side — Eid al-Fitr vs. Eid al-Adha</h2>
+
+      <div class="card animate-in mt-2">
+        <table class="compare-table">
+          <thead>
+            <tr>
+              <th>Feature</th>
+              <th>Eid al-Fitr</th>
+              <th>Eid al-Adha</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>When</td>
+              <td>End of Ramadan</td>
+              <td>10th of Dhul Hijjah (Hajj month)</td>
+            </tr>
+            <tr>
+              <td>Celebrates</td>
+              <td>Completing the fast</td>
+              <td>Ibrahim's sacrifice &amp; Hajj</td>
+            </tr>
+            <tr>
+              <td>Duration</td>
+              <td>1 day (some celebrate 3)</td>
+              <td>3–4 days</td>
+            </tr>
+            <tr>
+              <td>Special charity</td>
+              <td>Zakat al-Fitr (before prayer)</td>
+              <td>Qurbani (animal sacrifice)</td>
+            </tr>
+            <tr>
+              <td>Common greeting</td>
+              <td>"Eid Mubarak!"</td>
+              <td>"Eid Mubarak!"</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+
+      <!-- Quick Page Check -->
+      <div id="page-check-widget" data-topic="eid" class="animate-in"></div>
+
+
+      <!-- BOTTOM NAVIGATION -->
+      <div class="lesson-nav">
+        <a href="sawm.html" class="lesson-nav-btn">
+          <small>← Back to</small>
+          <span>Sawm (Fasting)</span>
+        </a>
+      </div>
+
+    </main>
+  </div>
+
+
+  <!-- Footer -->
+  <footer class="footer" style="position:relative; z-index:1;">
+    <p>Five Pillars of Islam — An Educational Resource · Created for CS 6460</p>
+  </footer>
+
+
+  <!-- JavaScript -->
+  <script src="../js/progress.js"></script>
+  <script src="../js/main.js"></script>
+
+</body>
+</html>

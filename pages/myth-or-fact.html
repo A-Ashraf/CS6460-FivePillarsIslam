@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!--
+    PSEUDOCODE — MYTH OR FACT? ACTIVITY PAGE:
+    1. Meta tags for SEO + responsive viewport
+    2. Load global stylesheet
+    3. Page structure:
+       a. Navbar (no active pillar — this is a bonus activity)
+       b. Page header: title + intro
+       c. Score tracker (live counter)
+       d. Cards for each misconception — flip on click to reveal fact
+       e. Progress / results summary
+       f. CTA: return home or restart
+       g. Footer
+    4. Load JS: progress tracker, main logic, card-flip engine
+    5. Misconceptions defined in JS and rendered dynamically
+  -->
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Myth or Fact? — Explore and correct common misconceptions about Islam through an interactive card activity." />
+  <title>Myth or Fact? | Five Pillars of Islam</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/images/favicon.svg" />
+  <link rel="stylesheet" href="../css/styles.css" />
+
+  <style>
+    /* ─────────────────────────────────────────
+       PAGE WRAPPER
+       ───────────────────────────────────────── */
+    .activity-wrapper {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 7rem 1.5rem 4rem;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* ─────────────────────────────────────────
+       SCORE TRACKER BAR
+       ───────────────────────────────────────── */
+    .score-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-lg);
+      padding: 1rem 1.5rem;
+      margin-bottom: 2.5rem;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .score-label {
+      font-family: 'Outfit', sans-serif;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    .score-count {
+      font-family: 'Outfit', sans-serif;
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: var(--gold-light);
+    }
+
+    .score-progress-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+      min-width: 150px;
+    }
+
+    .score-progress-bar {
+      height: 6px;
+      background: var(--navy-light);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .score-progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--gold), var(--gold-light));
+      border-radius: 3px;
+      transition: width 0.6s ease;
+      width: 0%;
+    }
+
+    .score-progress-label {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    /* ─────────────────────────────────────────
+       FLIP CARD GRID
+       ───────────────────────────────────────── */
+    .myth-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+      gap: 1.5rem;
+      margin-bottom: 3rem;
+    }
+
+    /* The flip card container: perspective creates the 3D effect */
+    .flip-card {
+      perspective: 1000px;
+      height: 320px;
+      cursor: pointer;
+    }
+
+    .flip-card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transform-style: preserve-3d;
+      transition: transform 0.6s cubic-bezier(0.4, 0.2, 0.2, 1);
+    }
+
+    /* When .flipped is added by JS, rotate the card to show the back */
+    .flip-card.flipped .flip-card-inner {
+      transform: rotateY(180deg);
+    }
+
+    /* Both faces share the same layout */
+    .flip-card-front,
+    .flip-card-back {
+      position: absolute;
+      inset: 0;
+      border-radius: var(--radius-lg);
+      padding: 1.4rem 1.6rem;
+      backface-visibility: hidden;        /* Hide the other face while not visible */
+      -webkit-backface-visibility: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+      border: 1px solid var(--glass-border);
+      transition: border-color var(--transition);
+    }
+
+    /* FRONT: Shows the myth / question */
+    .flip-card-front {
+      background: var(--glass-bg);
+    }
+
+    .flip-card:hover .flip-card-front {
+      border-color: rgba(200,151,58,0.4);
+    }
+
+    .flip-card-front .myth-label {
+      font-family: 'Outfit', sans-serif;
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin-bottom: 0.6rem;
+    }
+
+    .flip-card-front .myth-statement {
+      font-family: 'Outfit', sans-serif;
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: var(--white);
+      line-height: 1.4;
+      flex: 1;
+      display: flex;
+      align-items: center;
+    }
+
+    .flip-card-front .flip-hint {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      text-align: right;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .myth-tag {
+      display: inline-block;
+      padding: 0.2rem 0.6rem;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .myth-tag.myth {
+      background: rgba(231,76,60,0.15);
+      color: #F08080;
+      border: 1px solid rgba(231,76,60,0.3);
+    }
+
+    .myth-tag.fact {
+      background: rgba(46,204,113,0.15);
+      color: #5CE68A;
+      border: 1px solid rgba(46,204,113,0.3);
+    }
+
+    /* BACK: Shows the correct fact */
+    .flip-card-back {
+      background: rgba(255,255,255,0.03);
+      transform: rotateY(180deg); /* Pre-rotated; flipping the parent shows it */
+    }
+
+    .flip-card-back.is-myth {
+      border-color: rgba(46,204,113,0.35);
+      background: rgba(46,204,113,0.04);
+    }
+
+    .flip-card-back.is-fact {
+      border-color: rgba(200,151,58,0.35);
+      background: rgba(200,151,58,0.04);
+    }
+
+    .flip-card-back .verdict-row {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      margin-bottom: 0.8rem;
+    }
+
+    .verdict-icon {
+      font-size: 1.4rem;
+    }
+
+    .verdict-label {
+      font-family: 'Outfit', sans-serif;
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .flip-card-back.is-myth .verdict-label { color: #5CE68A; }
+    .flip-card-back.is-fact .verdict-label { color: var(--gold-light); }
+
+    .flip-card-back .fact-text {
+      font-size: 0.82rem;
+      color: var(--text-body);
+      line-height: 1.55;
+      flex: 1;
+      overflow-y: auto;
+      margin-bottom: 0.4rem;
+    }
+
+    .flip-hint-back {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      text-align: right;
+    }
+
+    /* ─────────────────────────────────────────
+       RESULTS SECTION (shows after all cards flipped)
+       ───────────────────────────────────────── */
+    .results-section {
+      display: none;
+      text-align: center;
+      padding: 3rem 2rem;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-lg);
+      animation: fadeSlideIn 0.5s ease;
+    }
+
+    .results-section.show { display: block; }
+
+    .results-emoji { font-size: 3rem; margin-bottom: 1rem; }
+
+    .results-section h2 { margin-bottom: 0.5rem; }
+
+    .results-stats {
+      display: flex;
+      justify-content: center;
+      gap: 2rem;
+      margin: 2rem 0;
+      flex-wrap: wrap;
+    }
+
+    .results-stat {
+      text-align: center;
+    }
+
+    .results-stat-num {
+      font-family: 'Outfit', sans-serif;
+      font-size: 2.5rem;
+      font-weight: 800;
+      color: var(--gold-light);
+      display: block;
+    }
+
+    .results-stat-label {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    /* ─────────────────────────────────────────
+       INSTRUCTION BANNER
+       ───────────────────────────────────────── */
+    .instruction-banner {
+      text-align: center;
+      padding: 1rem;
+      background: rgba(200,151,58,0.06);
+      border: 1px solid rgba(200,151,58,0.2);
+      border-radius: var(--radius-md);
+      margin-bottom: 2rem;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    .instruction-banner strong { color: var(--gold-light); }
+
+    @media (max-width: 768px) {
+      .myth-grid { grid-template-columns: 1fr; }
+      .flip-card { height: 320px; }
+      .score-bar { flex-direction: column; align-items: flex-start; }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- Background pattern -->
+  <div class="geo-pattern"></div>
+
+  <!-- ─────────────────────────────────────────────
+       NAVIGATION BAR
+       ───────────────────────────────────────────── -->
+  <nav class="navbar" id="navbar">
+    <a href="../index.html" class="nav-logo">
+      <span class="star">☪</span> Five Pillars
+    </a>
+    <ul class="nav-links" id="nav-links">
+      <li><a href="../index.html">Home</a></li>
+      <li class="nav-pillars-wrap">
+        <ul class="nav-pillars-group">
+          <li><a href="shahada.html">Shahada</a></li>
+          <li><a href="salah.html">Salah</a></li>
+          <li><a href="zakat.html">Zakat</a></li>
+          <li><a href="sawm.html">Sawm</a></li>
+          <li><a href="hajj.html">Hajj</a></li>
+        </ul>
+      </li>
+      <li><a href="myth-or-fact.html" class="active">Myth or Fact</a></li>
+      <li><a href="wudu.html">Wudu</a></li>
+      <li><a href="eid.html">Eid</a></li>
+      <li><a href="faq.html">FAQ</a></li>
+    </ul>
+    <div class="nav-progress" id="nav-progress">
+      <span>Progress</span>
+      <div class="nav-progress-bar">
+        <div class="nav-progress-fill" id="progress-fill" style="width: 0%"></div>
+      </div>
+      <span id="progress-text">0%</span>
+    </div>
+    <div class="hamburger" id="hamburger" onclick="toggleMenu()">
+      <span></span><span></span><span></span>
+    </div>
+  </nav>
+
+
+  <!-- ─────────────────────────────────────────────
+       MAIN ACTIVITY WRAPPER
+       ───────────────────────────────────────────── -->
+  <div class="activity-wrapper">
+
+    <!-- Page Header -->
+    <div class="animate-in" style="text-align: center; margin-bottom: 2rem;">
+      <span class="badge badge-gold">Bonus Activity</span>
+      <h1 class="mt-2">Myth or Fact?</h1>
+      <div class="divider divider-center"></div>
+      <p style="max-width: 560px; margin: 0 auto; color: var(--text-muted); font-size: 1.05rem;">
+        Much of what people "know" about Islam comes from media headlines, not firsthand sources.
+        Test yourself — flip each card to see the reality behind the common claim.
+      </p>
+    </div>
+
+    <!-- Instruction banner -->
+    <div class="instruction-banner animate-in delay-1">
+      👆 <strong>Click any card</strong> to flip it and reveal whether the statement is a myth or fact — and the truth behind it.
+    </div>
+
+    <!-- Score bar -->
+    <div class="score-bar animate-in delay-2">
+      <div>
+        <div class="score-label">Cards Revealed</div>
+        <div class="score-count"><span id="revealed-count">0</span> / <span id="total-count">16</span></div>
+      </div>
+      <div class="score-progress-wrap">
+        <div class="score-progress-bar">
+          <div class="score-progress-fill" id="activity-progress-fill"></div>
+        </div>
+        <div class="score-progress-label" id="progress-pct">0% complete</div>
+      </div>
+      <button class="btn btn-outline btn-sm" onclick="resetActivity()">↺ Reset</button>
+    </div>
+
+    <!-- Card grid (rendered by JS) -->
+    <div class="myth-grid animate-in delay-3" id="myth-grid"></div>
+
+    <!-- Results section (shown after all cards flipped) -->
+    <div class="results-section" id="results-section">
+      <div class="results-emoji">🎉</div>
+      <h2>All Cards Revealed!</h2>
+      <div class="divider divider-center"></div>
+      <p class="text-muted">You've explored all the common misconceptions about Islam. Understanding what Islam actually teaches is the first step toward meaningful dialogue.</p>
+      <div class="results-stats">
+        <div class="results-stat">
+          <span class="results-stat-num" id="res-myths">0</span>
+          <span class="results-stat-label">Myths Busted</span>
+        </div>
+        <div class="results-stat">
+          <span class="results-stat-num" id="res-facts">0</span>
+          <span class="results-stat-label">Facts Confirmed</span>
+        </div>
+      </div>
+      <div class="flex-center gap-2 mt-4" style="flex-wrap: wrap;">
+        <button class="btn btn-outline" onclick="resetActivity()">↺ Try Again</button>
+        <a href="../index.html" class="btn btn-primary">Back to Home →</a>
+      </div>
+    </div>
+
+    <!-- Quick Page Check -->
+    <div id="page-check-widget" data-topic="myths" class="animate-in"></div>
+
+    <!-- Back link -->
+    <div style="text-align: center; margin-top: 2.5rem;">
+      <a href="../index.html" style="color: var(--text-muted); font-size: 0.9rem;">← Return to Home</a>
+    </div>
+
+  </div>
+
+
+  <!-- Footer -->
+  <footer class="footer" style="position:relative; z-index:1;">
+    <p>Five Pillars of Islam — An Educational Resource · Created for CS 6460</p>
+  </footer>
+
+
+  <!-- ─────────────────────────────────────────────
+       JAVASCRIPT
+       ───────────────────────────────────────────── -->
+  <script src="../js/progress.js"></script>
+  <script src="../js/main.js"></script>
+
+  <script>
+    /* ─────────────────────────────────────────
+       MISCONCEPTIONS DATA
+       PSEUDOCODE:
+       - Array of objects, each with:
+         - statement: the claim shown on the front
+         - isMyth: true if it's a myth, false if it's a fact
+         - explanation: truth revealed on the back
+       ───────────────────────────────────────── */
+    const misconceptions = [
+      {
+        statement: '"Islam promotes violence and terrorism."',
+        isMyth: true,
+        explanation: 'Islam explicitly prohibits the killing of innocent people. The Quran states: "Whoever kills a person... it is as though he has killed all of humanity" (5:32). The word "Islam" itself comes from the Arabic root for peace (Salaam). Violence committed in Islam\'s name contradicts its teachings.'
+      },
+      {
+        statement: '"Muslim women are oppressed and have no rights."',
+        isMyth: true,
+        explanation: 'Islam granted women rights in the 7th century that Western nations wouldn\'t adopt for over a millennium — the right to own property, inherit, divorce, and keep their own earnings. The Prophet Muhammad said: "Paradise lies beneath the feet of mothers" and "The best of you are those who are best to their wives." The first person to accept Islam was a woman — Khadijah — who was also a successful businesswoman.'
+      },
+      {
+        statement: '"All Muslims are Arab."',
+        isMyth: true,
+        explanation: 'Only about 20% of the world\'s 1.8 billion Muslims are Arab. The largest Muslim populations are in Indonesia, Pakistan, Bangladesh, and India. Muslims come from every ethnic background — Malay, African, Turkish, Persian, European, and more. Islam is one of the most ethnically diverse religions on Earth.'
+      },
+      {
+        statement: '"Muslims worship Muhammad."',
+        isMyth: true,
+        explanation: 'Muslims worship only one God — Allah (the Arabic word for God, the same God of Abraham in Judaism and Christianity). Muhammad is revered as the final prophet and messenger of God, but he is a human being, not divine. When his name is mentioned, Muslims say "peace be upon him" as a sign of respect — not worship.'
+      },
+      {
+        statement: '"Jihad means holy war against non-Muslims."',
+        isMyth: true,
+        explanation: 'Jihad literally means "struggle" or "striving." Its most common usage in Islamic tradition refers to the internal struggle to be a better person — against one\'s own ego, greed, and moral failings. While a form of Jihad can refer to defensive warfare under strict ethical conditions, the idea of an open-ended "holy war" against non-Muslims has absolutely no place in the religion and is nothing but false propaganda used to promote Islamophobia.'
+      },
+      {
+        statement: '"Muslims believe in the same God as Christians and Jews."',
+        isMyth: false,
+        explanation: 'This is a fact. The God of Islam — Allah — is the same God of Abraham, Moses, and Jesus. The Quran refers to Jews and Christians as "People of the Book" and acknowledges their prophets. Islam sees itself as a continuation of the same Abrahamic tradition, with Muhammad as the final prophet in that lineage.'
+      },
+      {
+        statement: '"Islam forbids music, art, and all forms of creative expression."',
+        isMyth: true,
+        explanation: 'Scholars have debated music’s permissibility, but art and creative expression thrived in Islamic civilization — geometric art, calligraphy, poetry, and architecture are world-renowned. The Islamic Golden Age was one of the most creative periods in human history.'
+      },
+      {
+        statement: '"Ramadan is simply about not eating — a cultural tradition more than a religious one."',
+        isMyth: true,
+        explanation: 'Ramadan is one of the Five Pillars of Islam — mandated in the Quran (2:183). Beyond fasting from food and drink, it is a month of heightened prayer, Quran recitation, charity, and spiritual reflection.'
+      },
+      {
+        statement: '"Islam was spread primarily by the sword."',
+        isMyth: true,
+        explanation: 'Much of Islam\'s spread happened through trade, not war. Southeast Asia — home to the world\'s largest Muslim population (Indonesia, Malaysia) — converted through Arab and Indian Muslim merchants with no military presence. The Quran explicitly states: "There is no compulsion in religion" (2:256). Large Christian, Jewish, and Zoroastrian communities lived for centuries under Muslim rule without forced conversion.'
+      },
+      {
+        statement: '"Muslims are against science and education."',
+        isMyth: true,
+        explanation: 'The Islamic Golden Age (8th–14th century) produced groundbreaking advances in algebra (al-Khwarizmi), optics (Ibn al-Haytham), medicine (Ibn Sina), astronomy, and philosophy. The word "algorithm" comes from al-Khwarizmi\'s name. The world\'s first degree-granting university — the University of al-Qarawiyyin — was founded in 859 CE by a Muslim woman, Fatima al-Fihri. The Quran\'s first revealed word was "Iqra" — meaning "Read."'
+      },
+      {
+        statement: '"Muslims hate Christians and Jews."',
+        isMyth: true,
+        explanation: 'The Quran refers to Christians and Jews as "People of the Book" — communities who received earlier revelations from the same God. Islam shares prophets with both faiths: Abraham, Moses, David, Solomon, and Jesus are all revered in the Quran. Muslims are permitted to marry Christians and Jews, and the Prophet Muhammad himself had peaceful treaties and relationships with Jewish and Christian communities in Medina.'
+      },
+      {
+        statement: '"Sharia law is all about harsh punishments."',
+        isMyth: true,
+        explanation: 'Sharia literally means "the path to water" — and it is literally everything a Muslim does. Praying five times a day, donating to charity, helping your neighbors, being a good spouse, working honestly — that is all Sharia. The criminal punishments that the media fixates on represent roughly 1–5% of Sharia at most. No Muslim country today fully implements Sharia as it was designed. The media simply takes the smallest fraction and presents it as the whole picture.'
+      },
+      {
+        statement: '"Islam is the fastest growing religion in the world."',
+        isMyth: false,
+        explanation: 'This is a fact confirmed by the Pew Research Center. With about 1.8 billion followers, Islam is the second largest religion and is projected to nearly equal Christianity by 2050.'
+      },
+      {
+        statement: '"The Quran has remained unchanged for over 1,400 years."',
+        isMyth: false,
+        explanation: 'This is a fact. The Arabic text has been preserved identically since 650 CE. Millions of Muslims worldwide have memorized the entire Quran word-for-word (called Hafiz), creating an unbroken chain of oral preservation.'
+      },
+      {
+        statement: '"Islam considers all races and ethnicities equal."',
+        isMyth: false,
+        explanation: 'This is a fact. In his final sermon, the Prophet Muhammad declared: "An Arab has no superiority over a non-Arab, nor does a non-Arab have any superiority over an Arab. A white person has no superiority over a black person, nor does a black person have any superiority over a white — except by piety and good conduct." The Quran states that diversity in race and language is a sign from God (49:13).'
+      },
+      {
+        statement: '"Islam is a new religion that Muhammad invented."',
+        isMyth: true,
+        explanation: 'Islam teaches it is not a new religion but the same monotheism delivered by every prophet since Adam — including Noah, Abraham, Moses, and Jesus. Muhammad is the final prophet in this chain, not the inventor of a new faith.'
+      }
+    ];
+
+
+    /* ─────────────────────────────────────────
+       ACTIVITY STATE
+       ───────────────────────────────────────── */
+    let revealedCount = 0;
+    const totalCards = misconceptions.length;
+
+
+    /* ─────────────────────────────────────────
+       BUILD CARDS
+       PSEUDOCODE:
+       1. Clear the grid
+       2. For each misconception, create a flip card:
+          a. Front: myth tag, statement, "Click to reveal" hint
+          b. Back: verdict (myth/fact), explanation, "Click to flip back"
+       3. Attach click handlers
+       ───────────────────────────────────────── */
+    function buildCards() {
+      const grid = document.getElementById('myth-grid');
+      grid.innerHTML = '';
+      revealedCount = 0;
+
+      document.getElementById('total-count').textContent = totalCards;
+      updateScoreBar();
+
+      misconceptions.forEach(function(item, index) {
+        const card = document.createElement('div');
+        card.className = 'flip-card';
+        card.dataset.index = index;
+        card.dataset.revealed = 'false';
+
+        const backClass = item.isMyth ? 'is-myth' : 'is-fact';
+        const verdictIcon = item.isMyth ? '❌' : '✅';
+        const verdictLabel = item.isMyth ? 'MYTH — This is false' : 'FACT — This is true';
+        const frontTagClass = 'myth'; /* Front always says "Claim:" not labeled myth/fact */
+
+        card.innerHTML = `
+          <div class="flip-card-inner">
+
+            <!-- FRONT: The claim -->
+            <div class="flip-card-front">
+              <div>
+                <div class="myth-label">Common Claim #${index + 1}</div>
+                <div class="myth-statement">${item.statement}</div>
+              </div>
+              <div class="flip-hint">
+                <span class="myth-tag ${frontTagClass}">❓ Myth or Fact?</span>
+                <span>Click to reveal →</span>
+              </div>
+            </div>
+
+            <!-- BACK: The truth -->
+            <div class="flip-card-back ${backClass}">
+              <div class="verdict-row">
+                <span class="verdict-icon">${verdictIcon}</span>
+                <span class="verdict-label">${verdictLabel}</span>
+              </div>
+              <p class="fact-text">${item.explanation}</p>
+              <div class="flip-hint-back">Click to flip back</div>
+            </div>
+
+          </div>
+        `;
+
+        /* Click handler: flip the card and track progress */
+        card.addEventListener('click', function() {
+          const wasRevealed = card.dataset.revealed === 'true';
+          card.classList.toggle('flipped');
+
+          if (!wasRevealed) {
+            /* First flip — count as revealed */
+            card.dataset.revealed = 'true';
+            revealedCount++;
+            updateScoreBar();
+
+            /* Check if all cards have been revealed */
+            if (revealedCount === totalCards) {
+              setTimeout(showResults, 800);
+            }
+          }
+        });
+
+        grid.appendChild(card);
+      });
+    }
+
+
+    /* ─────────────────────────────────────────
+       UPDATE SCORE BAR
+       ───────────────────────────────────────── */
+    function updateScoreBar() {
+      document.getElementById('revealed-count').textContent = revealedCount;
+      const pct = Math.round((revealedCount / totalCards) * 100);
+      document.getElementById('activity-progress-fill').style.width = pct + '%';
+      document.getElementById('progress-pct').textContent = pct + '% complete';
+    }
+
+
+    /* ─────────────────────────────────────────
+       SHOW RESULTS
+       ───────────────────────────────────────── */
+    function showResults() {
+      const mythCount = misconceptions.filter(function(m) { return m.isMyth; }).length;
+      const factCount = misconceptions.filter(function(m) { return !m.isMyth; }).length;
+      document.getElementById('res-myths').textContent = mythCount;
+      document.getElementById('res-facts').textContent = factCount;
+
+      const resultsEl = document.getElementById('results-section');
+      resultsEl.classList.add('show');
+      resultsEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+
+    /* ─────────────────────────────────────────
+       RESET ACTIVITY
+       ───────────────────────────────────────── */
+    function resetActivity() {
+      document.getElementById('results-section').classList.remove('show');
+      buildCards();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+
+    /* Initialize on page load */
+    buildCards();
+  </script>
+
+</body>
+</html>

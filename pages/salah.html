@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!--
+    PSEUDOCODE — SALAH LESSON PAGE:
+    1. Meta tags for SEO + responsive viewport
+    2. Load global stylesheet
+    3. Page structure:
+       a. Navbar (same as all pages)
+       b. Lesson sidebar with progress checkmarks
+       c. Main content:
+          - Intro: What is Salah?
+          - The Five Daily Prayers (times table)
+          - Wudu Walkthrough (interactive step-by-step)
+          - Prayer Steps overview
+          - 3-question quiz
+       d. Bottom nav: ← Shahada | Next: Zakat →
+       e. Footer
+    4. Load JS: progress, quiz, main
+    5. Custom JS: Wudu step-by-step interactivity
+  -->
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Learn about Salah, the five daily Islamic prayers. Explore Wudu (ablution) through an interactive walkthrough." />
+  <title>Salah — Prayer | Five Pillars of Islam</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/images/favicon.svg" />
+  <link rel="stylesheet" href="../css/styles.css" />
+
+  <style>
+    /* ─────────────────────────────────────────
+       LESSON PAGE LAYOUT (same as shahada.html)
+       ───────────────────────────────────────── */
+    .lesson-layout {
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      gap: 2rem;
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 7rem 1.5rem 3rem;
+      position: relative;
+      z-index: 1;
+    }
+    .lesson-sidebar {
+      position: sticky;
+      top: 5rem;
+      max-height: calc(100vh - 6rem);
+      overflow-y: auto;
+      padding: 1.15rem 1.25rem;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-lg);
+    }
+    .sidebar-title {
+      font-family: 'Outfit', sans-serif;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 0.65rem;
+    }
+    .sidebar-nav { display: flex; flex-direction: column; gap: 0.25rem; }
+    .sidebar-link {
+      display: flex; align-items: center; gap: 0.55rem;
+      padding: 0.42rem 0.7rem; border-radius: var(--radius-sm);
+      font-size: 0.84rem; color: var(--text-body);
+      text-decoration: none; transition: all var(--transition);
+    }
+    .sidebar-link:hover { background: rgba(200,151,58,0.08); color: var(--white); }
+    .sidebar-link.active { background: rgba(200,151,58,0.12); color: var(--gold-light); }
+    .sidebar-link.completed { color: var(--correct); }
+    .sidebar-check {
+      width: 18px; height: 18px; border-radius: 50%;
+      border: 2px solid var(--glass-border);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.65rem; flex-shrink: 0;
+    }
+    .sidebar-link.completed .sidebar-check {
+      background: var(--correct); border-color: var(--correct); color: var(--navy);
+    }
+    .lesson-content { max-width: 720px; }
+    .lesson-content h2 {
+      margin-top: 3rem; padding-top: 1.5rem;
+      border-top: 1px solid var(--glass-border);
+    }
+    .lesson-content h2:first-of-type { margin-top: 0; padding-top: 0; border-top: none; }
+    .key-concept {
+      background: rgba(200,151,58,0.08);
+      border-left: 4px solid var(--gold);
+      border-radius: 0 var(--radius-md) var(--radius-md) 0;
+      padding: 1.2rem 1.5rem; margin: 1.5rem 0;
+    }
+    .key-concept p { color: var(--cream); font-size: 0.95rem; }
+    .key-concept strong { color: var(--gold-light); }
+    .lesson-nav {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-top: 3rem; padding-top: 2rem;
+      border-top: 1px solid var(--glass-border);
+    }
+    .lesson-nav-btn {
+      display: flex; flex-direction: column; gap: 0.2rem; text-decoration: none;
+    }
+    .lesson-nav-btn small { font-size: 0.75rem; color: var(--text-muted); }
+    .lesson-nav-btn span { color: var(--gold-light); font-family: 'Outfit', sans-serif; font-weight: 600; }
+
+    /* ─────────────────────────────────────────
+       PRAYER TIMES TABLE
+       ───────────────────────────────────────── */
+    .prayer-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 1.5rem 0;
+    }
+    .prayer-table th, .prayer-table td {
+      padding: 0.8rem 1rem;
+      text-align: left;
+      border-bottom: 1px solid var(--glass-border);
+    }
+    .prayer-table th {
+      font-family: 'Outfit', sans-serif;
+      font-weight: 600;
+      color: var(--gold-light);
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .prayer-table td { font-size: 0.9rem; color: var(--text-body); }
+    .prayer-table tr:hover td { color: var(--white); background: rgba(200,151,58,0.05); }
+
+    /* ─────────────────────────────────────────
+       WUDU WALKTHROUGH — Interactive stepper
+       PSEUDOCODE:
+       - Shows one step at a time (active step highlighted)
+       - "Next Step" button advances to next
+       - "Previous Step" goes back
+       - Progress dots at the bottom show position
+       ───────────────────────────────────────── */
+    .wudu-stepper {
+      margin: 1.5rem 0;
+    }
+    .wudu-step-display {
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-lg);
+      padding: 2rem;
+      text-align: center;
+      min-height: 180px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: all var(--transition);
+    }
+    .wudu-step-display .step-emoji {
+      font-size: 3rem;
+      margin-bottom: 1rem;
+    }
+    .wudu-step-display h3 {
+      margin-bottom: 0.5rem;
+    }
+    .wudu-step-display p {
+      max-width: 500px;
+      color: var(--text-muted);
+      font-size: 0.95rem;
+    }
+    .wudu-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 1rem;
+    }
+    .wudu-dots {
+      display: flex;
+      gap: 0.4rem;
+    }
+    .wudu-dot {
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      background: var(--navy-light);
+      border: 1px solid var(--glass-border);
+      transition: all var(--transition);
+    }
+    .wudu-dot.active {
+      background: var(--gold);
+      border-color: var(--gold);
+      transform: scale(1.2);
+    }
+    .wudu-dot.done {
+      background: var(--correct);
+      border-color: var(--correct);
+    }
+
+    /* Visual Prayer Steps Grid */
+    .prayer-visual-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+      gap: 0.85rem;
+      margin-top: 1.25rem;
+    }
+    .prayer-pose-card {
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-top: 3px solid #3A82C8;
+      border-radius: var(--radius-md);
+      padding: 1rem 0.8rem;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.55rem;
+    }
+    .prayer-pose-num {
+      width: 24px; height: 24px;
+      border-radius: 50%;
+      background: rgba(58, 130, 200, 0.18);
+      color: #7BBCF5;
+      font-family: 'Outfit', sans-serif;
+      font-size: 0.78rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .prayer-pose-card h4 { font-size: 0.88rem; color: var(--white); }
+    .prayer-pose-card p  { font-size: 0.76rem; color: var(--text-muted); line-height: 1.45; }
+
+    @media (max-width: 768px) {
+      .lesson-layout { grid-template-columns: 1fr; padding-top: 5rem; }
+      .lesson-sidebar { position: static; padding: 1rem; }
+      .sidebar-nav { flex-direction: row; overflow-x: auto; gap: 0.3rem; }
+      .sidebar-link { white-space: nowrap; font-size: 0.8rem; }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- Background pattern -->
+  <div class="geo-pattern"></div>
+
+  <!-- ─────────────────────────────────────────────
+       NAVIGATION BAR — "Salah" link is active
+       ───────────────────────────────────────────── -->
+  <nav class="navbar" id="navbar">
+    <a href="../index.html" class="nav-logo">
+      <span class="star">☪</span> Five Pillars
+    </a>
+    <ul class="nav-links" id="nav-links">
+      <li><a href="../index.html">Home</a></li>
+      <li class="nav-pillars-wrap">
+        <ul class="nav-pillars-group">
+          <li><a href="shahada.html">Shahada</a></li>
+          <li><a href="salah.html" class="active">Salah</a></li>
+          <li><a href="zakat.html">Zakat</a></li>
+          <li><a href="sawm.html">Sawm</a></li>
+          <li><a href="hajj.html">Hajj</a></li>
+        </ul>
+      </li>
+      <li><a href="myth-or-fact.html">Myth or Fact</a></li>
+      <li><a href="wudu.html">Wudu</a></li>
+      <li><a href="eid.html">Eid</a></li>
+      <li><a href="faq.html">FAQ</a></li>
+    </ul>
+    <div class="nav-progress" id="nav-progress">
+      <span>Progress</span>
+      <div class="nav-progress-bar">
+        <div class="nav-progress-fill" id="progress-fill" style="width: 0%"></div>
+      </div>
+      <span id="progress-text">0%</span>
+    </div>
+    <div class="hamburger" id="hamburger" onclick="toggleMenu()">
+      <span></span><span></span><span></span>
+    </div>
+  </nav>
+
+
+  <!-- ─────────────────────────────────────────────
+       LESSON LAYOUT: SIDEBAR + MAIN CONTENT
+       ───────────────────────────────────────────── -->
+  <div class="lesson-layout">
+
+    <!-- LEFT SIDEBAR -->
+    <aside class="lesson-sidebar">
+      <div class="sidebar-title">📚 Lessons</div>
+      <nav class="sidebar-nav">
+        <a href="shahada.html" class="sidebar-link" id="sidebar-shahada">
+          <span class="sidebar-check">1</span> Shahada
+        </a>
+        <a href="salah.html" class="sidebar-link active" id="sidebar-salah">
+          <span class="sidebar-check">2</span> Salah
+        </a>
+        <a href="zakat.html" class="sidebar-link" id="sidebar-zakat">
+          <span class="sidebar-check">3</span> Zakat
+        </a>
+        <a href="sawm.html" class="sidebar-link" id="sidebar-sawm">
+          <span class="sidebar-check">4</span> Sawm
+        </a>
+        <a href="hajj.html" class="sidebar-link" id="sidebar-hajj">
+          <span class="sidebar-check">5</span> Hajj
+        </a>
+      </nav>
+
+      <div style="margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--glass-border);">
+        <div class="sidebar-title">📋 On This Page</div>
+        <nav class="sidebar-nav">
+          <a href="#intro" class="sidebar-link"><span style="color:var(--gold);">›</span> What Is Salah?</a>
+          <a href="#five-prayers" class="sidebar-link"><span style="color:var(--gold);">›</span> Five Daily Prayers</a>
+          <a href="#wudu" class="sidebar-link"><span style="color:var(--gold);">›</span> Wudu</a>
+          <a href="#prayer-steps" class="sidebar-link"><span style="color:var(--gold);">›</span> How to Pray</a>
+          <a href="#optional" class="sidebar-link"><span style="color:var(--gold);">›</span> Optional Prayers</a>
+          <a href="#quiz" class="sidebar-link"><span style="color:var(--gold);">›</span> Quiz</a>
+        </nav>
+      </div>
+    </aside>
+
+
+    <!-- ─────────────────────────────────────────
+         MAIN CONTENT: Salah Lesson
+         ───────────────────────────────────────── -->
+    <main class="lesson-content">
+
+      <!-- Page Header -->
+      <div class="animate-in">
+        <span class="badge badge-gold">Pillar 2 of 5</span>
+        <h1 class="mt-2">Salah</h1>
+        <span class="arabic" style="text-align:left;">الصلاة</span>
+        <div class="divider"></div>
+        <p>The five daily prayers — a Muslim's direct connection with God, performed from dawn to nightfall every single day.</p>
+      </div>
+
+      <!-- AT A GLANCE STRIP -->
+      <div class="card animate-in mt-2" style="padding: 1.2rem 1.5rem;">
+        <div style="display:grid; grid-template-columns: repeat(4,1fr); gap:1rem; text-align:center;">
+          <div>
+            <div style="font-size:1.6rem; font-weight:800; font-family:'Outfit',sans-serif; color:var(--gold-light);">5×</div>
+            <div style="font-size:0.8rem; color:var(--text-muted); margin-top:0.2rem;">Per day</div>
+          </div>
+          <div>
+            <div style="font-size:1.6rem; font-weight:800; font-family:'Outfit',sans-serif; color:var(--gold-light);">2nd</div>
+            <div style="font-size:0.8rem; color:var(--text-muted); margin-top:0.2rem;">Pillar of Islam</div>
+          </div>
+          <div>
+            <div style="font-size:1.6rem; font-weight:800; font-family:'Outfit',sans-serif; color:var(--gold-light);">🕋</div>
+            <div style="font-size:0.8rem; color:var(--text-muted); margin-top:0.2rem;">Facing Mecca</div>
+          </div>
+          <div>
+            <div style="font-size:1.6rem; font-weight:800; font-family:'Outfit',sans-serif; color:var(--gold-light);">~5min</div>
+            <div style="font-size:0.8rem; color:var(--text-muted); margin-top:0.2rem;">Per prayer</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ─────────────────────────────────
+           SECTION 1: INTRODUCTION
+           ─────────────────────────────────── -->
+      <h2 id="intro" class="animate-in">What Is Salah?</h2>
+
+      <p class="animate-in">
+        Salah is the second pillar of Islam — five structured daily prayers timed to the movement of the sun. It is mandatory for every Muslim who has reached the age of puberty. Salah is considered the most important act of worship after the declaration of faith; the Prophet Muhammad said it is the first thing a person will be asked about on the Day of Judgment.
+      </p>
+
+      <div class="grid-2 animate-in mt-2" style="gap:1rem;">
+        <div class="card" style="padding:1.2rem; border-top:3px solid #3A82C8;">
+          <div style="font-size:1.4rem; margin-bottom:0.5rem;">🕌</div>
+          <h4 style="font-size:0.95rem; margin-bottom:0.4rem;">Praying in the Masjid</h4>
+          <p style="font-size:0.85rem; color:var(--text-muted);">While prayer can be performed anywhere clean, praying in congregation at the masjid (mosque) is highly encouraged. For men, the Friday midday prayer (Jumu'ah) is specifically performed at the masjid and replaces Dhuhr — it is an obligation, not optional.</p>
+        </div>
+        <div class="card" style="padding:1.2rem; border-top:3px solid #3A82C8;">
+          <div style="font-size:1.4rem; margin-bottom:0.5rem;">🧒</div>
+          <h4 style="font-size:0.95rem; margin-bottom:0.4rem;">When Does It Become Mandatory?</h4>
+          <p style="font-size:0.85rem; color:var(--text-muted);">Prayer becomes a personal responsibility once a young person reaches adulthood/maturity. Families gently introduce kids early on so prayer feels calm and natural, never a burden.</p>
+        </div>
+      </div>
+
+
+      <!-- ─────────────────────────────────
+           SECTION 2: THE FIVE DAILY PRAYERS
+           ─────────────────────────────────── -->
+      <h2 id="five-prayers" class="animate-in">The Five Daily Prayers</h2>
+
+      <p class="animate-in">
+        Each prayer is tied to a specific time of day. The timing isn't based on the clock — it follows the natural movement of the sun, connecting worship to the rhythm of creation itself.
+      </p>
+
+      <div class="card animate-in mt-2">
+        <table class="prayer-table">
+          <thead>
+            <tr>
+              <th>Prayer</th>
+              <th>Arabic</th>
+              <th>Time</th>
+              <th>Significance</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Fajr</strong></td>
+              <td style="font-family: 'Amiri'; color: var(--gold-light);">الفجر</td>
+              <td>Before sunrise</td>
+              <td>Start the day with God before the world wakes</td>
+            </tr>
+            <tr>
+              <td><strong>Dhuhr</strong></td>
+              <td style="font-family: 'Amiri'; color: var(--gold-light);">الظهر</td>
+              <td>After midday</td>
+              <td>Pause in the middle of a busy day</td>
+            </tr>
+            <tr>
+              <td><strong>Asr</strong></td>
+              <td style="font-family: 'Amiri'; color: var(--gold-light);">العصر</td>
+              <td>Late afternoon</td>
+              <td>Reflect as the day begins to wind down</td>
+            </tr>
+            <tr>
+              <td><strong>Maghrib</strong></td>
+              <td style="font-family: 'Amiri'; color: var(--gold-light);">المغرب</td>
+              <td>Just after sunset</td>
+              <td>Give thanks as the day ends</td>
+            </tr>
+            <tr>
+              <td><strong>Isha</strong></td>
+              <td style="font-family: 'Amiri'; color: var(--gold-light);">العشاء</td>
+              <td>Night (after twilight)</td>
+              <td>Close the day in remembrance of God</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="key-concept animate-in">
+        <p><strong>Direction of Prayer (Qibla):</strong> All Muslims pray facing the Kaaba in Mecca, Saudi Arabia — regardless of where they are in the world. This shared direction symbolizes the unity of the global Muslim community (<em>Ummah</em>).</p>
+      </div>
+
+
+      <!-- WUDU BRIEF MENTION -->
+      <h2 id="wudu" class="animate-in">Wudu — Ritual Purification Before Prayer</h2>
+
+      <p class="animate-in">
+        Before praying, Muslims perform <strong>Wudu</strong> (وضوء) — a ritual washing of the hands, face, arms, head, and feet. It's not just about physical cleanliness; it's about entering a state of spiritual readiness and focus before standing before God.
+        Wudu is required before every prayer. If it is broken (for example, by using the bathroom, sleeping, or passing gas), it must be renewed before praying again.
+      </p>
+
+      <a href="wudu.html" class="btn btn-outline animate-in mt-2" style="display:inline-flex; gap:0.5rem;">
+        💧 Learn More: How Muslims Perform Wudu →
+      </a>
+
+
+      <!-- ─────────────────────────────────
+           SECTION 4: HOW TO PRAY (Visual Postures)
+           ─────────────────────────────────── -->
+      <h2 id="prayer-steps" class="animate-in">How Muslims Pray</h2>
+
+      <p class="animate-in">
+        Each prayer follows the physical sequence shown below. During prayer, Muslims recite from the Quran, praise God repeatedly, pray for guidance, or ask God for whatever help they need.
+      </p>
+
+      <div class="prayer-visual-grid animate-in">
+        <!-- Pose 1: Raising Hands -->
+        <div class="prayer-pose-card">
+          <div class="prayer-pose-num">1</div>
+          <svg viewBox="0 0 110 100" width="84" height="76" aria-label="Standing with hands raised beside ears">
+            <path d="M18 86 L92 86 L98 92 L12 92 Z" fill="rgba(58,130,200,0.22)" stroke="#3A82C8" stroke-width="1.5"/>
+            <circle cx="55" cy="22" r="7" fill="none" stroke="#E8B96A" stroke-width="2.4"/>
+            <line x1="55" y1="29" x2="55" y2="57" stroke="#E8B96A" stroke-width="2.4" stroke-linecap="round"/>
+            <line x1="55" y1="57" x2="49" y2="85" stroke="#E8B96A" stroke-width="2.4" stroke-linecap="round"/>
+            <line x1="55" y1="57" x2="61" y2="85" stroke="#E8B96A" stroke-width="2.4" stroke-linecap="round"/>
+            <polyline points="55,34 40,36 39,21" fill="none" stroke="#E8B96A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+            <polyline points="55,34 70,36 71,21" fill="none" stroke="#E8B96A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <h4>1. Raising Hands</h4>
+          <p>Raise both hands beside the ears to begin the prayer.</p>
+        </div>
+
+        <!-- Pose 2: Standing -->
+        <div class="prayer-pose-card">
+          <div class="prayer-pose-num">2</div>
+          <svg viewBox="0 0 110 100" width="84" height="76" aria-label="Standing upright with folded hands">
+            <path d="M18 86 L92 86 L98 92 L12 92 Z" fill="rgba(58,130,200,0.22)" stroke="#3A82C8" stroke-width="1.5"/>
+            <circle cx="55" cy="22" r="7" fill="none" stroke="#E8B96A" stroke-width="2.4"/>
+            <line x1="55" y1="29" x2="55" y2="57" stroke="#E8B96A" stroke-width="2.4" stroke-linecap="round"/>
+            <line x1="55" y1="57" x2="49" y2="85" stroke="#E8B96A" stroke-width="2.4" stroke-linecap="round"/>
+            <line x1="55" y1="57" x2="61" y2="85" stroke="#E8B96A" stroke-width="2.4" stroke-linecap="round"/>
+            <polyline points="55,34 44,44 58,46" fill="none" stroke="#E8B96A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+            <polyline points="55,34 66,44 52,46" fill="none" stroke="#E8B96A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <h4>2. Standing</h4>
+          <p>Stand upright with hands folded and recite from the Quran.</p>
+        </div>
+
+        <!-- Pose 3: Bowing -->
+        <div class="prayer-pose-card">
+          <div class="prayer-pose-num">3</div>
+          <svg viewBox="0 0 110 100" width="84" height="76" aria-label="Bowing forward at waist">
+            <path d="M18 86 L92 86 L98 92 L12 92 Z" fill="rgba(58,130,200,0.22)" stroke="#3A82C8" stroke-width="1.5"/>
+            <circle cx="77" cy="43" r="6.8" fill="none" stroke="#E8B96A" stroke-width="2.4"/>
+            <line x1="39" y1="44" x2="69" y2="44" stroke="#E8B96A" stroke-width="2.4" stroke-linecap="round"/>
+            <line x1="39" y1="44" x2="39" y2="85" stroke="#E8B96A" stroke-width="2.4" stroke-linecap="round"/>
+            <line x1="65" y1="44" x2="43" y2="64" stroke="#E8B96A" stroke-width="2.4" stroke-linecap="round"/>
+          </svg>
+          <h4>3. Bowing</h4>
+          <p>Bow at the waist with hands resting on the knees.</p>
+        </div>
+
+        <!-- Pose 4: Prostrating -->
+        <div class="prayer-pose-card">
+          <div class="prayer-pose-num">4</div>
+          <svg viewBox="0 0 110 100" width="84" height="76" aria-label="Prostrating on prayer mat">
+            <path d="M18 86 L92 86 L98 92 L12 92 Z" fill="rgba(58,130,200,0.22)" stroke="#3A82C8" stroke-width="1.5"/>
+            <circle cx="80" cy="77" r="6.2" fill="none" stroke="#E8B96A" stroke-width="2.4"/>
+            <path d="M46 57 Q58 63 72 74" fill="none" stroke="#E8B96A" stroke-width="2.4" stroke-linecap="round"/>
+            <polyline points="46,57 38,84 22,84" fill="none" stroke="#E8B96A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+            <polyline points="66,68 70,84 78,84" fill="none" stroke="#E8B96A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <h4>4. Prostrating</h4>
+          <p>Kneel down with the forehead, nose, palms, and knees on the ground.</p>
+        </div>
+
+        <!-- Pose 5: Sitting -->
+        <div class="prayer-pose-card">
+          <div class="prayer-pose-num">5</div>
+          <svg viewBox="0 0 110 100" width="84" height="76" aria-label="Sitting and turning head right and left">
+            <path d="M18 86 L92 86 L98 92 L12 92 Z" fill="rgba(58,130,200,0.22)" stroke="#3A82C8" stroke-width="1.5"/>
+            <circle cx="55" cy="34" r="6.8" fill="none" stroke="#E8B96A" stroke-width="2.4"/>
+            <line x1="55" y1="41" x2="55" y2="70" stroke="#E8B96A" stroke-width="2.4" stroke-linecap="round"/>
+            <path d="M41 84 Q43 70 55 71 Q67 70 69 84 Z" fill="none" stroke="#E8B96A" stroke-width="2.4" stroke-linejoin="round"/>
+            <polyline points="55,46 44,62 49,73" fill="none" stroke="#E8B96A" stroke-width="2.2" stroke-linecap="round"/>
+            <polyline points="55,46 66,62 61,73" fill="none" stroke="#E8B96A" stroke-width="2.2" stroke-linecap="round"/>
+            <path d="M40 34 L31 34 M34 31 L31 34 L34 37" fill="none" stroke="#7BBCF5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M70 34 L79 34 M76 31 L79 34 L76 37" fill="none" stroke="#7BBCF5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <h4>5. Sitting</h4>
+          <p>Sit on the knees, and finish by turning the head right and left.</p>
+        </div>
+      </div>
+
+      <p class="animate-in mt-2 text-muted" style="font-size:0.9rem;">
+        Across these positions, Muslims praise God repeatedly, pray for guidance, or ask God for whatever they need in their lives.
+      </p>
+
+
+      <h2 id="optional" class="animate-in">Optional Quiet Prayers</h2>
+
+      <p class="animate-in">
+        Beyond the five daily prayers, Muslims are free to add quiet, voluntary prayers anytime — most famously <strong class="text-gold">Tahajjud</strong>, a peaceful late-night prayer for personal reflection and gratitude.
+      </p>
+
+      <!-- ─────────────────────────────────
+           SECTION 5: QUIZ
+           ─────────────────────────────────── -->
+      <h2 id="quiz" class="animate-in">Test Your Understanding</h2>
+      <p class="animate-in">Answer these 3 questions to check what you've learned about Salah.</p>
+
+      <div class="card animate-in mt-2">
+        <div id="salah-quiz"></div>
+      </div>
+
+
+      <!-- Quick Page Check -->
+      <div id="page-check-widget" data-topic="salah" class="animate-in"></div>
+
+
+      <!-- ─────────────────────────────────
+           BOTTOM NAVIGATION
+           ← Shahada | Next: Zakat →
+           ─────────────────────────────────── -->
+      <div class="lesson-nav">
+        <a href="shahada.html" class="lesson-nav-btn">
+          <small>← Previous Lesson</small>
+          <span>Shahada (Faith)</span>
+        </a>
+        <a href="zakat.html" class="lesson-nav-btn" style="text-align:right;">
+          <small>Next Lesson →</small>
+          <span>Zakat (Charity)</span>
+        </a>
+      </div>
+
+    </main>
+  </div>
+
+
+  <!-- Footer -->
+  <footer class="footer" style="position:relative; z-index:1;">
+    <p>Five Pillars of Islam — An Educational Resource · Created for CS 6460</p>
+  </footer>
+
+
+  <!-- ─────────────────────────────────────────────
+       JAVASCRIPT
+       ───────────────────────────────────────────── -->
+  <script src="../js/progress.js"></script>
+  <script src="../js/quiz.js"></script>
+  <script src="../js/main.js"></script>
+
+  <script>
+    /* ─────────────────────────────────────────
+       SALAH QUIZ QUESTIONS
+       PSEUDOCODE:
+       - Array of 3 question objects
+       - Each has: question, options, correct index, explanation
+       - Passed to initQuiz() from quiz.js
+       ───────────────────────────────────────── */
+    const salahQuestions = [
+      {
+        question: "How many times a day do Muslims pray?",
+        options: [
+          "Three times",
+          "Five times",
+          "Seven times",
+          "Once, during Friday prayers"
+        ],
+        correct: 1,
+        explanation: "Muslims pray five times daily: Fajr (dawn), Dhuhr (midday), Asr (afternoon), Maghrib (sunset), and Isha (night). Each prayer is timed to the sun's position."
+      },
+      {
+        question: "What is Wudu?",
+        options: [
+          "A type of Islamic meditation",
+          "The direction Muslims face during prayer",
+          "A ritual washing performed before prayer to achieve physical and spiritual cleanliness",
+          "The final prayer of the day"
+        ],
+        correct: 2,
+        explanation: "Wudu (وضوء) is the ritual ablution Muslims perform before each prayer. It involves washing the hands, mouth, nose, face, arms, head, ears, and feet in a specific sequence — representing both physical cleanliness and spiritual readiness."
+      },
+      {
+        question: "What direction do Muslims face when praying?",
+        options: [
+          "Toward Jerusalem",
+          "Toward the nearest mosque",
+          "Toward the sunrise",
+          "Toward the Kaaba in Mecca (Qibla)"
+        ],
+        correct: 3,
+        explanation: "Muslims face the Qibla — the direction of the Kaaba in Mecca, Saudi Arabia — wherever they are in the world. This shared direction symbolizes the unity of all Muslims as one community (Ummah)."
+      }
+    ];
+
+    /* Initialize the quiz in the #salah-quiz container */
+    initQuiz('salah-quiz', salahQuestions, 'salah');
+  </script>
+
+</body>
+</html>

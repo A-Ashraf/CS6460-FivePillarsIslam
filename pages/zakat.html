@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!--
+    PSEUDOCODE — ZAKAT LESSON PAGE:
+    1. Meta tags for SEO + responsive viewport
+    2. Load global stylesheet
+    3. Page structure:
+       a. Navbar with active link on "Zakat"
+       b. Lesson sidebar (left) with progress checkmarks
+       c. Main content (right): intro → meaning → nisab → who receives →
+          zakat vs sadaqah → interactive calculator → quiz
+       d. Bottom nav: Previous (Salah) / Next (Sawm)
+       e. Footer
+    4. Load JS: progress tracker, quiz engine, main logic
+    5. Initialize quiz with 3 Zakat-specific questions
+  -->
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Learn about Zakat, the Islamic pillar of charity — giving 2.5% of savings to those in need." />
+  <title>Zakat — Charity | Five Pillars of Islam</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/images/favicon.svg" />
+  <link rel="stylesheet" href="../css/styles.css" />
+
+  <style>
+    /* ─────────────────────────────────────────
+       LESSON PAGE LAYOUT (shared across pillar pages)
+       ───────────────────────────────────────── */
+    .lesson-layout {
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      gap: 2rem;
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 7rem 1.5rem 3rem;
+      position: relative;
+      z-index: 1;
+    }
+
+    .lesson-sidebar {
+      position: sticky;
+      top: 5rem;
+      max-height: calc(100vh - 6rem);
+      overflow-y: auto;
+      padding: 1.15rem 1.25rem;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-lg);
+    }
+
+    .sidebar-title {
+      font-family: 'Outfit', sans-serif;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 0.65rem;
+    }
+
+    .sidebar-nav {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+
+    .sidebar-link {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      padding: 0.42rem 0.7rem;
+      border-radius: var(--radius-sm);
+      font-size: 0.84rem;
+      color: var(--text-body);
+      text-decoration: none;
+      transition: all var(--transition);
+    }
+
+    .sidebar-link:hover { background: rgba(200,151,58,0.08); color: var(--white); }
+    .sidebar-link.active { background: rgba(200,151,58,0.12); color: var(--gold-light); }
+    .sidebar-link.completed { color: var(--correct); }
+
+    .sidebar-check {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 2px solid var(--glass-border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.65rem;
+      flex-shrink: 0;
+    }
+    .sidebar-link.completed .sidebar-check {
+      background: var(--correct);
+      border-color: var(--correct);
+      color: var(--navy);
+    }
+
+    .lesson-content { max-width: 720px; }
+
+    .lesson-content h2 {
+      margin-top: 3rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid var(--glass-border);
+    }
+    .lesson-content h2:first-of-type {
+      margin-top: 0;
+      padding-top: 0;
+      border-top: none;
+    }
+
+    .key-concept {
+      background: rgba(58,200,122,0.08);
+      border-left: 4px solid #3AC87A;
+      border-radius: 0 var(--radius-md) var(--radius-md) 0;
+      padding: 1.2rem 1.5rem;
+      margin: 1.5rem 0;
+    }
+    .key-concept p { color: var(--cream); font-size: 0.95rem; }
+    .key-concept strong { color: #5CE68A; }
+
+    .lesson-nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 3rem;
+      padding-top: 2rem;
+      border-top: 1px solid var(--glass-border);
+    }
+    .lesson-nav-btn {
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+      text-decoration: none;
+    }
+    .lesson-nav-btn small { font-size: 0.75rem; color: var(--text-muted); }
+    .lesson-nav-btn span {
+      color: var(--gold-light);
+      font-family: 'Outfit', sans-serif;
+      font-weight: 600;
+    }
+
+    /* ─────────────────────────────────────────
+       ZAKAT CALCULATOR (interactive activity)
+       ───────────────────────────────────────── */
+    .calculator-box {
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-lg);
+      padding: 2rem;
+      margin-top: 1.5rem;
+    }
+
+    .calc-label {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      margin-bottom: 0.4rem;
+      display: block;
+    }
+
+    .calc-input {
+      width: 100%;
+      padding: 0.8rem 1rem;
+      background: rgba(255,255,255,0.05);
+      border: 1.5px solid var(--glass-border);
+      border-radius: var(--radius-md);
+      color: var(--white);
+      font-family: 'Inter', sans-serif;
+      font-size: 1rem;
+      outline: none;
+      transition: border-color var(--transition);
+      margin-bottom: 1.2rem;
+    }
+    .calc-input:focus { border-color: var(--gold); }
+    .calc-input::placeholder { color: var(--text-muted); }
+
+    .calc-result {
+      display: none;
+      margin-top: 1.5rem;
+      padding: 1.5rem;
+      background: rgba(58,200,122,0.08);
+      border: 1px solid rgba(58,200,122,0.3);
+      border-radius: var(--radius-md);
+      animation: fadeSlideIn 0.4s ease;
+    }
+    .calc-result.show { display: block; }
+    .calc-result-amount {
+      font-family: 'Outfit', sans-serif;
+      font-size: 2rem;
+      font-weight: 700;
+      color: #5CE68A;
+    }
+    .calc-result p { font-size: 0.9rem; color: var(--text-muted); margin-top: 0.5rem; }
+
+    .calc-nisab-note {
+      display: none;
+      margin-top: 1rem;
+      padding: 1rem 1.2rem;
+      background: rgba(200,151,58,0.08);
+      border: 1px solid rgba(200,151,58,0.3);
+      border-radius: var(--radius-md);
+      font-size: 0.88rem;
+      color: var(--gold-light);
+      animation: fadeSlideIn 0.4s ease;
+    }
+    .calc-nisab-note.show { display: block; }
+
+    /* Comparison table: Zakat vs Sadaqah */
+    .compare-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 1.2rem;
+    }
+    .compare-table th, .compare-table td {
+      padding: 0.8rem 1rem;
+      text-align: left;
+      border-bottom: 1px solid var(--glass-border);
+      font-size: 0.9rem;
+    }
+    .compare-table th {
+      font-family: 'Outfit', sans-serif;
+      font-weight: 600;
+      color: var(--gold-light);
+      background: rgba(200,151,58,0.06);
+    }
+    .compare-table td { color: var(--text-body); }
+    .compare-table tr:last-child td { border-bottom: none; }
+    .compare-table tr:hover td { background: rgba(255,255,255,0.02); }
+
+    /* Who receives Zakat: recipients grid */
+    .recipients-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1rem;
+      margin-top: 1.2rem;
+    }
+    .recipient-card {
+      padding: 1rem 1.2rem;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-md);
+      transition: all var(--transition);
+    }
+    .recipient-card:hover {
+      border-color: rgba(58,200,122,0.4);
+      background: rgba(58,200,122,0.04);
+    }
+    .recipient-icon { font-size: 1.5rem; margin-bottom: 0.4rem; }
+    .recipient-card h4 { font-size: 0.95rem; color: var(--white); margin-bottom: 0.2rem; }
+    .recipient-card p { font-size: 0.82rem; color: var(--text-muted); }
+
+    @media (max-width: 768px) {
+      .lesson-layout { grid-template-columns: 1fr; padding-top: 5rem; }
+      .lesson-sidebar { position: static; padding: 1rem; }
+      .sidebar-nav { flex-direction: row; overflow-x: auto; gap: 0.3rem; }
+      .sidebar-link { white-space: nowrap; font-size: 0.8rem; }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- Background pattern -->
+  <div class="geo-pattern"></div>
+
+  <!-- ─────────────────────────────────────────────
+       NAVIGATION BAR — "Zakat" link is active
+       ───────────────────────────────────────────── -->
+  <nav class="navbar" id="navbar">
+    <a href="../index.html" class="nav-logo">
+      <span class="star">☪</span> Five Pillars
+    </a>
+    <ul class="nav-links" id="nav-links">
+      <li><a href="../index.html">Home</a></li>
+      <li class="nav-pillars-wrap">
+        <ul class="nav-pillars-group">
+          <li><a href="shahada.html">Shahada</a></li>
+          <li><a href="salah.html">Salah</a></li>
+          <li><a href="zakat.html" class="active">Zakat</a></li>
+          <li><a href="sawm.html">Sawm</a></li>
+          <li><a href="hajj.html">Hajj</a></li>
+        </ul>
+      </li>
+      <li><a href="myth-or-fact.html">Myth or Fact</a></li>
+      <li><a href="wudu.html">Wudu</a></li>
+      <li><a href="eid.html">Eid</a></li>
+      <li><a href="faq.html">FAQ</a></li>
+    </ul>
+    <div class="nav-progress" id="nav-progress">
+      <span>Progress</span>
+      <div class="nav-progress-bar">
+        <div class="nav-progress-fill" id="progress-fill" style="width: 0%"></div>
+      </div>
+      <span id="progress-text">0%</span>
+    </div>
+    <div class="hamburger" id="hamburger" onclick="toggleMenu()">
+      <span></span><span></span><span></span>
+    </div>
+  </nav>
+
+
+  <!-- ─────────────────────────────────────────────
+       LESSON LAYOUT: SIDEBAR + MAIN CONTENT
+       ───────────────────────────────────────────── -->
+  <div class="lesson-layout">
+
+    <!-- LEFT SIDEBAR -->
+    <aside class="lesson-sidebar">
+      <div class="sidebar-title">📚 Lessons</div>
+      <nav class="sidebar-nav">
+        <a href="shahada.html" class="sidebar-link" id="sidebar-shahada">
+          <span class="sidebar-check">1</span> Shahada
+        </a>
+        <a href="salah.html" class="sidebar-link" id="sidebar-salah">
+          <span class="sidebar-check">2</span> Salah
+        </a>
+        <a href="zakat.html" class="sidebar-link active" id="sidebar-zakat">
+          <span class="sidebar-check">3</span> Zakat
+        </a>
+        <a href="sawm.html" class="sidebar-link" id="sidebar-sawm">
+          <span class="sidebar-check">4</span> Sawm
+        </a>
+        <a href="hajj.html" class="sidebar-link" id="sidebar-hajj">
+          <span class="sidebar-check">5</span> Hajj
+        </a>
+      </nav>
+
+      <div style="margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--glass-border);">
+        <div class="sidebar-title">📋 On This Page</div>
+        <nav class="sidebar-nav">
+          <a href="#intro" class="sidebar-link"><span style="color:var(--gold);">›</span> Introduction</a>
+          <a href="#meaning" class="sidebar-link"><span style="color:var(--gold);">›</span> The Meaning</a>
+          <a href="#nisab" class="sidebar-link"><span style="color:var(--gold);">›</span> Nisab Threshold</a>
+          <a href="#recipients" class="sidebar-link"><span style="color:var(--gold);">›</span> Who Receives It?</a>
+          <a href="#vs-sadaqah" class="sidebar-link"><span style="color:var(--gold);">›</span> Zakat vs. Sadaqah</a>
+          <a href="#poverty-cycle" class="sidebar-link"><span style="color:var(--gold);">›</span> Poverty Cycle</a>
+          <a href="#calculator" class="sidebar-link"><span style="color:var(--gold);">›</span> Zakat Calculator</a>
+          <a href="#quiz" class="sidebar-link"><span style="color:var(--gold);">›</span> Quiz</a>
+        </nav>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="lesson-content">
+
+      <!-- Page Header -->
+      <div class="animate-in">
+        <span class="badge badge-gold">Pillar 3 of 5</span>
+        <h1 class="mt-2">Zakat</h1>
+        <span class="arabic" style="text-align:left;">الزكاة</span>
+        <div class="divider"></div>
+        <p>Charity as a pillar of faith — giving 2.5% of savings annually to those in need, fulfilling a core social responsibility in Islam.</p>
+      </div>
+
+      <div class="card animate-in mt-2" style="padding: 1.2rem 1.5rem;">
+        <div style="display:grid; grid-template-columns: repeat(4,1fr); gap:1rem; text-align:center;">
+          <div>
+            <div style="font-size:1.6rem; font-weight:800; font-family:'Outfit',sans-serif; color:#5CE68A;">2.5%</div>
+            <div style="font-size:0.8rem; color:var(--text-muted); margin-top:0.2rem;">Of eligible wealth</div>
+          </div>
+          <div>
+            <div style="font-size:1.6rem; font-weight:800; font-family:'Outfit',sans-serif; color:#5CE68A;">3</div>
+            <div style="font-size:0.8rem; color:var(--text-muted); margin-top:0.2rem;">Core recipient groups</div>
+          </div>
+          <div>
+            <div style="font-size:1.6rem; font-weight:800; font-family:'Outfit',sans-serif; color:#5CE68A;">1×</div>
+            <div style="font-size:0.8rem; color:var(--text-muted); margin-top:0.2rem;">Per year</div>
+          </div>
+          <div>
+            <div style="font-size:1.6rem; font-weight:800; font-family:'Outfit',sans-serif; color:#5CE68A;">3rd</div>
+            <div style="font-size:0.8rem; color:var(--text-muted); margin-top:0.2rem;">Pillar of Islam</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ─────────────────────────────────
+           SECTION 1: INTRODUCTION
+           ─────────────────────────────────── -->
+      <h2 id="intro" class="animate-in">What Is Zakat?</h2>
+
+      <p class="animate-in">
+        Zakat is the third pillar of Islam — a mandatory annual charity. The word comes from Arabic roots meaning <em>purification</em> and <em>growth</em>: giving purifies the wealth you keep, and benefits the entire community.
+      </p>
+
+      <div class="grid-2 animate-in mt-2" style="gap:1rem;">
+        <div class="card" style="padding:1.2rem; border-top:3px solid #3AC87A;">
+          <div style="font-size:1.4rem; margin-bottom:0.5rem;">⚖️</div>
+          <h4 style="font-size:0.95rem; margin-bottom:0.4rem;">Obligation, not charity</h4>
+          <p style="font-size:0.85rem; color:var(--text-muted);">Unlike voluntary donations, Zakat is a duty — a recognition that wealth ultimately belongs to God and those with surplus must care for those without.</p>
+        </div>
+        <div class="card" style="padding:1.2rem; border-top:3px solid #3AC87A;">
+          <div style="font-size:1.4rem; margin-bottom:0.5rem;">🌱</div>
+          <h4 style="font-size:0.95rem; margin-bottom:0.4rem;">Built-in redistribution</h4>
+          <p style="font-size:0.85rem; color:var(--text-muted);">Established 1,400+ years ago, Zakat is Islam's economic justice system — wealth circulates rather than accumulates.</p>
+        </div>
+      </div>
+
+
+      <!-- ─────────────────────────────────
+           SECTION 2: THE MEANING
+           ─────────────────────────────────── -->
+      <h2 id="meaning" class="animate-in">The Meaning of Zakat</h2>
+
+      <div class="key-concept animate-in">
+        <span class="arabic" style="font-size: 1.4rem; text-align: center;">الزَّكَاةُ تُطَهِّرُ الْمَالَ</span>
+        <p class="mt-2" style="text-align:center;">
+          <strong>"Zakat purifies wealth."</strong>
+        </p>
+      </div>
+
+      <p class="animate-in">
+        The Quran mentions Zakat alongside prayer over 80 times — pairing personal faith with caring for others. Giving keeps wealth circulating and reminds believers not to hoard what they don't need.
+      </p>
+
+
+      <!-- ─────────────────────────────────
+           SECTION 3: NISAB THRESHOLD
+           ─────────────────────────────────── -->
+      <h2 id="nisab" class="animate-in">Who Must Pay Zakat?</h2>
+
+      <p class="animate-in">
+        Only Muslims whose savings stay above a minimum threshold called the <strong class="text-gold">Nisab</strong> pay Zakat — those struggling financially receive support instead.
+      </p>
+
+      <div class="card animate-in mt-2" style="padding: 1.5rem;">
+        <div class="grid-2" style="gap:1.5rem; align-items:center;">
+          <div>
+            <h4 style="color:var(--gold-light); margin-bottom:0.5rem;">💰 The Rate: 2.5%</h4>
+            <p style="font-size:0.9rem; color:var(--text-body);">Every eligible Muslim pays exactly <strong>2.5%</strong> of their total wealth above the Nisab threshold each year. The more you have, the more you give — proportionally equal for everyone.</p>
+          </div>
+          <div style="background:rgba(58,200,122,0.06); border:1px solid rgba(58,200,122,0.2); border-radius:var(--radius-md); padding:1.2rem; text-align:center;">
+            <div style="font-size:0.8rem; color:var(--text-muted); margin-bottom:0.3rem;">Nisab today (approx.)</div>
+            <div style="font-size:1.8rem; font-weight:800; font-family:'Outfit',sans-serif; color:#5CE68A;">~$5,000</div>
+            <div style="font-size:0.75rem; color:var(--text-muted); margin-top:0.3rem;">≈ 87g gold · fluctuates with market price</div>
+            <a href="#calculator" style="font-size:0.78rem; color:var(--gold-light); border-bottom:1px solid rgba(200,151,58,0.3); display:inline-block; margin-top:0.6rem;">Try the calculator below ↓</a>
+          </div>
+        </div>
+      </div>
+
+
+      <!-- ─────────────────────────────────
+           SECTION 4: WHO RECEIVES ZAKAT
+           ─────────────────────────────────── -->
+      <h2 id="recipients" class="animate-in">Who Receives Zakat?</h2>
+
+      <p class="animate-in">
+        Zakat goes directly to help people facing financial hardship — ensuring no one in the community is left without basic necessities.
+      </p>
+
+      <div class="recipients-grid animate-in">
+        <div class="recipient-card">
+          <div class="recipient-icon">🧑‍🤝‍🧑</div>
+          <h4>The Poor</h4>
+          <p>Those with little or no income who cannot meet their basic daily needs.</p>
+        </div>
+        <div class="recipient-card">
+          <div class="recipient-icon">💸</div>
+          <h4>The Needy</h4>
+          <p>People who have some income but still struggle to make ends meet.</p>
+        </div>
+        <div class="recipient-card">
+          <div class="recipient-icon">🏦</div>
+          <h4>Debtors</h4>
+          <p>Those overwhelmed by debt they genuinely cannot repay on their own.</p>
+        </div>
+      </div>
+
+      <p class="animate-in mt-3">
+        The goal is simple: <strong class="text-gold">wealth flows from those who have surplus to those in need.</strong>
+      </p>
+
+
+      <!-- ─────────────────────────────────
+           SECTION 5: ZAKAT VS SADAQAH
+           ─────────────────────────────────── -->
+      <h2 id="vs-sadaqah" class="animate-in">Zakat vs. Sadaqah: Obligatory vs. Voluntary</h2>
+
+      <p class="animate-in">
+        Islam encourages two forms of giving — required annual charity (Zakat) and everyday voluntary kindness (Sadaqah).
+      </p>
+
+      <div class="card animate-in mt-2">
+        <table class="compare-table">
+          <thead>
+            <tr>
+              <th>Feature</th>
+              <th>Zakat (زكاة)</th>
+              <th>Sadaqah (صدقة)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Type</td>
+              <td>Obligatory (required)</td>
+              <td>Voluntary (optional)</td>
+            </tr>
+            <tr>
+              <td>Rate</td>
+              <td>Fixed: 2.5% of eligible wealth</td>
+              <td>Any amount, any time</td>
+            </tr>
+            <tr>
+              <td>Who pays?</td>
+              <td>Muslims above the Nisab threshold</td>
+              <td>Anyone — Muslim or not</td>
+            </tr>
+            <tr>
+              <td>Recipients</td>
+              <td>Specifically for the poor, needy, and debtors</td>
+              <td>Anyone in need, any charitable cause</td>
+            </tr>
+            <tr>
+              <td>Timing</td>
+              <td>Once per year</td>
+              <td>Anytime, as often as desired</td>
+            </tr>
+            <tr>
+              <td>Spiritual status</td>
+              <td>One of the Five Pillars of Islam</td>
+              <td>Highly encouraged, deeply rewarded</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p class="animate-in mt-3">
+        Even a smile, kindness, or helping someone out counts as Sadaqah — charity in Islam isn't limited to money.
+      </p>
+
+      <h2 id="poverty-cycle" class="animate-in">Zakat and the Poverty Cycle</h2>
+
+      <p class="animate-in">
+        At a community level, Zakat works like a continuous safety net moving wealth from the richest to the poorest every year.
+      </p>
+
+      <div class="card animate-in mt-2" style="padding:1.5rem;">
+        <div class="steps-container">
+          <div class="step-item">
+            <div class="step-num" style="font-size:1rem;">1</div>
+            <div class="step-content">
+              <h4>The Wealthy Always Give</h4>
+              <p>Everyone with savings above the Nisab gives 2.5% every year — no exceptions.</p>
+            </div>
+          </div>
+          <div class="step-item">
+            <div class="step-num" style="font-size:1rem;">2</div>
+            <div class="step-content">
+              <h4>The Poor Receive Support</h4>
+              <p>Those in need receive support as a guaranteed right — never something to feel ashamed of.</p>
+            </div>
+          </div>
+          <div class="step-item">
+            <div class="step-num" style="font-size:1rem;">3</div>
+            <div class="step-content">
+              <h4>As They Rise, They Give Too</h4>
+              <p>Once someone gets back on their feet above the threshold, they begin giving to help others rise too.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="key-concept" style="margin-top:1.5rem; border-left-color:#3AC87A; background:rgba(58,200,122,0.06);">
+          <strong style="color:#5CE68A;">The result:</strong>
+          <p class="mt-1">Wealth stays circulating in the community instead of getting locked away at the top.</p>
+        </div>
+      </div>
+
+
+      <!-- ─────────────────────────────────
+           SECTION 6: INTERACTIVE CALCULATOR
+           ─────────────────────────────────── -->
+      <h2 id="calculator" class="animate-in">Try It: Zakat Calculator</h2>
+      <p class="animate-in">
+        Enter your total savings and gold/silver holdings to estimate your annual Zakat. This tool uses a simplified calculation — consult a scholar for complex cases.
+      </p>
+
+      <div class="calculator-box animate-in">
+        <label class="calc-label" for="calc-savings">💵 Total Cash Savings (USD)</label>
+        <input type="number" id="calc-savings" class="calc-input" placeholder="e.g. 10000" min="0" />
+
+        <label class="calc-label" for="calc-gold">🥇 Value of Gold &amp; Silver Held (USD)</label>
+        <input type="number" id="calc-gold" class="calc-input" placeholder="e.g. 2000" min="0" />
+
+        <label class="calc-label" for="calc-investments">📈 Investments &amp; Business Assets (USD)</label>
+        <input type="number" id="calc-investments" class="calc-input" placeholder="e.g. 5000" min="0" />
+
+        <button class="btn btn-primary" onclick="calculateZakat()" style="width:100%;">Calculate My Zakat →</button>
+
+        <!-- Below-Nisab message -->
+        <div class="calc-nisab-note" id="calc-nisab-note">
+          ℹ️ Your total wealth is <strong id="nisab-total">$0</strong>. Based on the approximate Nisab threshold (~<strong>$5,000</strong>), Zakat is not yet obligatory on this amount. Voluntary Sadaqah is always encouraged!
+        </div>
+
+        <!-- Result display -->
+        <div class="calc-result" id="calc-result">
+          <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 0.5rem;">Your estimated annual Zakat</p>
+          <div class="calc-result-amount" id="calc-amount">$0.00</div>
+          <p>Based on 2.5% of your total eligible wealth of <strong id="calc-total">$0</strong>.</p>
+          <p class="mt-2" style="color: var(--gold-light);">This is an estimate. For complex financial situations (business assets, receivables, debts), please consult a knowledgeable scholar.</p>
+        </div>
+      </div>
+
+
+      <!-- ─────────────────────────────────
+           SECTION 7: QUIZ
+           ─────────────────────────────────── -->
+      <h2 id="quiz" class="animate-in">Test Your Understanding</h2>
+      <p class="animate-in">Answer these 3 questions to check what you've learned about Zakat.</p>
+
+      <div class="card animate-in mt-2">
+        <div id="zakat-quiz"></div>
+      </div>
+
+
+      <!-- Quick Page Check -->
+      <div id="page-check-widget" data-topic="zakat" class="animate-in"></div>
+
+
+      <!-- BOTTOM NAVIGATION -->
+      <div class="lesson-nav">
+        <a href="salah.html" class="lesson-nav-btn">
+          <small>← Previous Lesson</small>
+          <span>Salah (Prayer)</span>
+        </a>
+        <a href="sawm.html" class="lesson-nav-btn" style="text-align:right;">
+          <small>Next Lesson →</small>
+          <span>Sawm (Fasting)</span>
+        </a>
+      </div>
+
+    </main>
+  </div>
+
+
+  <!-- Footer -->
+  <footer class="footer" style="position:relative; z-index:1;">
+    <p>Five Pillars of Islam — An Educational Resource · Created for CS 6460</p>
+  </footer>
+
+
+  <!-- ─────────────────────────────────────────────
+       JAVASCRIPT
+       ───────────────────────────────────────────── -->
+  <script src="../js/progress.js"></script>
+  <script src="../js/quiz.js"></script>
+  <script src="../js/main.js"></script>
+
+  <script>
+    /* ─────────────────────────────────────────
+       ZAKAT QUIZ QUESTIONS
+       ───────────────────────────────────────── */
+    const zakatQuestions = [
+      {
+        question: "What percentage of eligible wealth must a Muslim give as Zakat?",
+        options: [
+          "1% of annual income",
+          "5% of total assets",
+          "2.5% of wealth held above the Nisab threshold each year",
+          "10% of monthly savings"
+        ],
+        correct: 2,
+        explanation: "Zakat is 2.5% of total eligible wealth (savings, gold, investments) held above the Nisab threshold each year. It is not simply on income, but on accumulated wealth."
+      },
+      {
+        question: "What is the 'Nisab' in relation to Zakat?",
+        options: [
+          "The name of the person who distributes Zakat",
+          "The minimum wealth threshold above which Zakat becomes obligatory",
+          "The prayer recited before giving Zakat",
+          "The deadline date for paying Zakat each year"
+        ],
+        correct: 1,
+        explanation: "The Nisab is the minimum wealth threshold (equivalent to ~87g of gold) that a person's savings must reach before Zakat becomes obligatory. It ensures that only those with sufficient wealth pay, protecting those in need."
+      },
+      {
+        question: "What is the key difference between Zakat and Sadaqah?",
+        options: [
+          "Zakat is only for mosques; Sadaqah is for individuals",
+          "Sadaqah is obligatory; Zakat is optional",
+          "Zakat is a mandatory annual obligation; Sadaqah is voluntary charity given anytime",
+          "They are the same — just different Arabic words for the same concept"
+        ],
+        correct: 2,
+        explanation: "Zakat is one of the Five Pillars — a mandatory annual obligation at a fixed rate (2.5%) for eligible Muslims. Sadaqah is voluntary charity that can be given anytime in any amount. Both are encouraged in Islam, but only Zakat is obligatory."
+      }
+    ];
+
+    /* Initialize the Zakat quiz */
+    initQuiz('zakat-quiz', zakatQuestions, 'zakat');
+
+
+    /* ─────────────────────────────────────────
+       ZAKAT CALCULATOR LOGIC
+       PSEUDOCODE:
+       1. Read savings, gold, and investments inputs
+       2. Sum them into total eligible wealth
+       3. Compare to Nisab (~$5,000 approximate)
+       4. IF above Nisab: show 2.5% result
+       5. IF below Nisab: show note that Zakat not yet due
+       ───────────────────────────────────────── */
+    function calculateZakat() {
+      const NISAB_USD = 5000; /* Approximate Nisab in USD — varies by gold/silver price */
+
+      const savings     = parseFloat(document.getElementById('calc-savings').value)     || 0;
+      const gold        = parseFloat(document.getElementById('calc-gold').value)        || 0;
+      const investments = parseFloat(document.getElementById('calc-investments').value) || 0;
+
+      const total  = savings + gold + investments;
+      const result = document.getElementById('calc-result');
+      const note   = document.getElementById('calc-nisab-note');
+
+      if (total <= 0) {
+        result.classList.remove('show');
+        note.classList.remove('show');
+        return;
+      }
+
+      if (total < NISAB_USD) {
+        /* Below Nisab: Zakat not obligatory */
+        result.classList.remove('show');
+        note.classList.add('show');
+        document.getElementById('nisab-total').textContent = '$' + total.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      } else {
+        /* Above Nisab: calculate and show Zakat */
+        note.classList.remove('show');
+        const zakatDue = total * 0.025;
+        document.getElementById('calc-amount').textContent = '$' + zakatDue.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        document.getElementById('calc-total').textContent  = '$' + total.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+        result.classList.add('show');
+      }
+    }
+
+    /* Allow pressing Enter in calculator inputs to trigger calculation */
+    document.querySelectorAll('.calc-input').forEach(function(input) {
+      input.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') calculateZakat();
+      });
+    });
+  </script>
+
+</body>
+</html>

@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!--
+    PSEUDOCODE — SAWM LESSON PAGE:
+    1. Meta tags for SEO + responsive viewport
+    2. Load global stylesheet
+    3. Page structure:
+       a. Navbar with active link on "Sawm"
+       b. Lesson sidebar (left) with progress checkmarks
+       c. Main content (right): intro → meaning → day in Ramadan →
+          Laylat al-Qadr → exemptions → interactive timeline → quiz
+       d. Bottom nav: Previous (Zakat) / Next (Hajj)
+       e. Footer
+    4. Load JS: progress tracker, quiz engine, main logic
+    5. Initialize quiz with 3 Sawm-specific questions
+  -->
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Learn about Sawm, the Islamic pillar of fasting — abstaining from food and drink during Ramadan from dawn to sunset." />
+  <title>Sawm — Fasting | Five Pillars of Islam</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/images/favicon.svg" />
+  <link rel="stylesheet" href="../css/styles.css" />
+
+  <style>
+    /* ─────────────────────────────────────────
+       LESSON PAGE LAYOUT
+       ───────────────────────────────────────── */
+    .lesson-layout {
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      gap: 2rem;
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 7rem 1.5rem 3rem;
+      position: relative;
+      z-index: 1;
+    }
+
+    .lesson-sidebar {
+      position: sticky;
+      top: 5rem;
+      max-height: calc(100vh - 6rem);
+      overflow-y: auto;
+      padding: 1.15rem 1.25rem;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-lg);
+    }
+
+    .sidebar-title {
+      font-family: 'Outfit', sans-serif;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 0.65rem;
+    }
+
+    .sidebar-nav {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+
+    .sidebar-link {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      padding: 0.42rem 0.7rem;
+      border-radius: var(--radius-sm);
+      font-size: 0.84rem;
+      color: var(--text-body);
+      text-decoration: none;
+      transition: all var(--transition);
+    }
+
+    .sidebar-link:hover { background: rgba(200,151,58,0.08); color: var(--white); }
+    .sidebar-link.active { background: rgba(200,151,58,0.12); color: var(--gold-light); }
+    .sidebar-link.completed { color: var(--correct); }
+
+    .sidebar-check {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 2px solid var(--glass-border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.65rem;
+      flex-shrink: 0;
+    }
+    .sidebar-link.completed .sidebar-check {
+      background: var(--correct);
+      border-color: var(--correct);
+      color: var(--navy);
+    }
+
+    .lesson-content { max-width: 720px; }
+
+    .lesson-content h2 {
+      margin-top: 3rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid var(--glass-border);
+    }
+    .lesson-content h2:first-of-type {
+      margin-top: 0;
+      padding-top: 0;
+      border-top: none;
+    }
+
+    .key-concept {
+      background: rgba(138,58,200,0.08);
+      border-left: 4px solid #8A3AC8;
+      border-radius: 0 var(--radius-md) var(--radius-md) 0;
+      padding: 1.2rem 1.5rem;
+      margin: 1.5rem 0;
+    }
+    .key-concept p { color: var(--cream); font-size: 0.95rem; }
+    .key-concept strong { color: #C07BF5; }
+
+    .lesson-nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 3rem;
+      padding-top: 2rem;
+      border-top: 1px solid var(--glass-border);
+    }
+    .lesson-nav-btn {
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+      text-decoration: none;
+    }
+    .lesson-nav-btn small { font-size: 0.75rem; color: var(--text-muted); }
+    .lesson-nav-btn span {
+      color: var(--gold-light);
+      font-family: 'Outfit', sans-serif;
+      font-weight: 600;
+    }
+
+    /* ─────────────────────────────────────────
+       DAY-IN-RAMADAN INTERACTIVE TIMELINE
+       ───────────────────────────────────────── */
+    .timeline {
+      position: relative;
+      margin-top: 1.5rem;
+    }
+
+    /* Vertical connecting line */
+    .timeline::before {
+      content: '';
+      position: absolute;
+      left: 24px;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: linear-gradient(to bottom, #8A3AC8, var(--glass-border));
+    }
+
+    .timeline-item {
+      display: flex;
+      gap: 1.2rem;
+      margin-bottom: 1rem;
+      cursor: pointer;
+      transition: all var(--transition);
+    }
+
+    .timeline-dot {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      background: var(--navy-mid);
+      border: 2px solid var(--glass-border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+      flex-shrink: 0;
+      transition: all var(--transition);
+      position: relative;
+      z-index: 1;
+    }
+
+    .timeline-item:hover .timeline-dot,
+    .timeline-item.active .timeline-dot {
+      border-color: #8A3AC8;
+      background: rgba(138,58,200,0.15);
+      box-shadow: 0 0 15px rgba(138,58,200,0.3);
+    }
+
+    .timeline-body {
+      flex: 1;
+      padding: 1rem 1.2rem;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-md);
+      transition: all var(--transition);
+    }
+
+    .timeline-item:hover .timeline-body,
+    .timeline-item.active .timeline-body {
+      border-color: rgba(138,58,200,0.4);
+      background: rgba(138,58,200,0.05);
+    }
+
+    .timeline-time {
+      font-family: 'Outfit', sans-serif;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: #C07BF5;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 0.2rem;
+    }
+    .timeline-body h4 { color: var(--white); font-size: 1rem; margin-bottom: 0.3rem; }
+    .timeline-body p { font-size: 0.88rem; color: var(--text-muted); }
+
+    /* Laylat al-Qadr spotlight */
+    .laylat-box {
+      background: linear-gradient(135deg, rgba(138,58,200,0.12), rgba(200,151,58,0.08));
+      border: 1px solid rgba(138,58,200,0.4);
+      border-radius: var(--radius-lg);
+      padding: 2rem;
+      text-align: center;
+      margin-top: 1.5rem;
+      position: relative;
+      overflow: hidden;
+    }
+    .laylat-box::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 50% 0%, rgba(138,58,200,0.15), transparent 70%);
+      pointer-events: none;
+    }
+    .laylat-stars {
+      font-size: 2rem;
+      margin-bottom: 0.8rem;
+      display: block;
+    }
+    .laylat-box h3 { color: #C07BF5; margin-bottom: 0.5rem; }
+    .laylat-box p { font-size: 0.95rem; max-width: 500px; margin: 0 auto; }
+
+    /* Exemptions grid */
+    .exemptions-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1rem;
+      margin-top: 1.2rem;
+    }
+    .exemption-card {
+      padding: 1rem 1.2rem;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-md);
+      transition: all var(--transition);
+    }
+    .exemption-card:hover { border-color: rgba(138,58,200,0.4); }
+    .exemption-icon { font-size: 1.5rem; margin-bottom: 0.4rem; }
+    .exemption-card h4 { font-size: 0.95rem; color: var(--white); margin-bottom: 0.2rem; }
+    .exemption-card p { font-size: 0.82rem; color: var(--text-muted); }
+
+    @media (max-width: 768px) {
+      .lesson-layout { grid-template-columns: 1fr; padding-top: 5rem; }
+      .lesson-sidebar { position: static; padding: 1rem; }
+      .sidebar-nav { flex-direction: row; overflow-x: auto; gap: 0.3rem; }
+      .sidebar-link { white-space: nowrap; font-size: 0.8rem; }
+      .timeline::before { left: 20px; }
+      .timeline-dot { width: 42px; height: 42px; font-size: 1rem; }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- Background pattern -->
+  <div class="geo-pattern"></div>
+
+  <!-- ─────────────────────────────────────────────
+       NAVIGATION BAR — "Sawm" link is active
+       ───────────────────────────────────────────── -->
+  <nav class="navbar" id="navbar">
+    <a href="../index.html" class="nav-logo">
+      <span class="star">☪</span> Five Pillars
+    </a>
+    <ul class="nav-links" id="nav-links">
+      <li><a href="../index.html">Home</a></li>
+      <li class="nav-pillars-wrap">
+        <ul class="nav-pillars-group">
+          <li><a href="shahada.html">Shahada</a></li>
+          <li><a href="salah.html">Salah</a></li>
+          <li><a href="zakat.html">Zakat</a></li>
+          <li><a href="sawm.html" class="active">Sawm</a></li>
+          <li><a href="hajj.html">Hajj</a></li>
+        </ul>
+      </li>
+      <li><a href="myth-or-fact.html">Myth or Fact</a></li>
+      <li><a href="wudu.html">Wudu</a></li>
+      <li><a href="eid.html">Eid</a></li>
+      <li><a href="faq.html">FAQ</a></li>
+    </ul>
+    <div class="nav-progress" id="nav-progress">
+      <span>Progress</span>
+      <div class="nav-progress-bar">
+        <div class="nav-progress-fill" id="progress-fill" style="width: 0%"></div>
+      </div>
+      <span id="progress-text">0%</span>
+    </div>
+    <div class="hamburger" id="hamburger" onclick="toggleMenu()">
+      <span></span><span></span><span></span>
+    </div>
+  </nav>
+
+
+  <!-- ─────────────────────────────────────────────
+       LESSON LAYOUT: SIDEBAR + MAIN CONTENT
+       ───────────────────────────────────────────── -->
+  <div class="lesson-layout">
+
+    <!-- LEFT SIDEBAR -->
+    <aside class="lesson-sidebar">
+      <div class="sidebar-title">📚 Lessons</div>
+      <nav class="sidebar-nav">
+        <a href="shahada.html" class="sidebar-link" id="sidebar-shahada">
+          <span class="sidebar-check">1</span> Shahada
+        </a>
+        <a href="salah.html" class="sidebar-link" id="sidebar-salah">
+          <span class="sidebar-check">2</span> Salah
+        </a>
+        <a href="zakat.html" class="sidebar-link" id="sidebar-zakat">
+          <span class="sidebar-check">3</span> Zakat
+        </a>
+        <a href="sawm.html" class="sidebar-link active" id="sidebar-sawm">
+          <span class="sidebar-check">4</span> Sawm
+        </a>
+        <a href="hajj.html" class="sidebar-link" id="sidebar-hajj">
+          <span class="sidebar-check">5</span> Hajj
+        </a>
+      </nav>
+
+      <div style="margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--glass-border);">
+        <div class="sidebar-title">📋 On This Page</div>
+        <nav class="sidebar-nav">
+          <a href="#intro" class="sidebar-link"><span style="color:var(--gold);">›</span> Introduction</a>
+          <a href="#meaning" class="sidebar-link"><span style="color:var(--gold);">›</span> The Meaning</a>
+          <a href="#day-in-ramadan" class="sidebar-link"><span style="color:var(--gold);">›</span> A Day in Ramadan</a>
+          <a href="#laylat" class="sidebar-link"><span style="color:var(--gold);">›</span> Laylat al-Qadr</a>
+          <a href="#geography" class="sidebar-link"><span style="color:var(--gold);">›</span> Fasting by Location</a>
+          <a href="#exemptions" class="sidebar-link"><span style="color:var(--gold);">›</span> Who Is Exempt?</a>
+          <a href="#eid" class="sidebar-link"><span style="color:var(--gold);">›</span> Eid al-Fitr</a>
+          <a href="#quiz" class="sidebar-link"><span style="color:var(--gold);">›</span> Quiz</a>
+        </nav>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="lesson-content">
+
+      <!-- Page Header -->
+      <div class="animate-in">
+        <span class="badge badge-gold">Pillar 4 of 5</span>
+        <h1 class="mt-2">Sawm</h1>
+        <span class="arabic" style="text-align:left;">الصوم</span>
+        <div class="divider"></div>
+        <p>Fasting during Ramadan — from the first light of dawn until sunset — a practice of self-discipline, spiritual reflection, and empathy for those without enough to eat.</p>
+      </div>
+
+      <div class="card animate-in mt-2" style="padding: 1.2rem 1.5rem;">
+        <div style="display:grid; grid-template-columns: repeat(4,1fr); gap:1rem; text-align:center;">
+          <div>
+            <div style="font-size:1.6rem; font-weight:800; font-family:'Outfit',sans-serif; color:#C07BF5;">29–30</div>
+            <div style="font-size:0.8rem; color:var(--text-muted); margin-top:0.2rem;">Days of fasting</div>
+          </div>
+          <div>
+            <div style="font-size:1.6rem; font-weight:800; font-family:'Outfit',sans-serif; color:#C07BF5;">~16hrs</div>
+            <div style="font-size:0.8rem; color:var(--text-muted); margin-top:0.2rem;">Avg fast (summer)</div>
+          </div>
+          <div>
+            <div style="font-size:1.6rem; font-weight:800; font-family:'Outfit',sans-serif; color:#C07BF5;">1.8B</div>
+            <div style="font-size:0.8rem; color:var(--text-muted); margin-top:0.2rem;">Muslims worldwide</div>
+          </div>
+          <div>
+            <div style="font-size:1.6rem; font-weight:800; font-family:'Outfit',sans-serif; color:#C07BF5;">4th</div>
+            <div style="font-size:0.8rem; color:var(--text-muted); margin-top:0.2rem;">Pillar of Islam</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ─────────────────────────────────
+           SECTION 1: INTRODUCTION
+           ─────────────────────────────────── -->
+      <h2 id="intro" class="animate-in">What Is Sawm?</h2>
+
+      <p class="animate-in">
+        Sawm is the fourth pillar of Islam — fasting during Ramadan, the ninth month of the Islamic lunar calendar. From pre-dawn (Suhoor) until sunset (Iftar), Muslims abstain from food, drink, and bad behavior. It's not just about skipping meals — it's a full spiritual reset.
+      </p>
+
+      <div class="grid-2 animate-in mt-2" style="gap:1rem;">
+        <div class="card" style="padding:1.2rem; border-top:3px solid #8A3AC8;">
+          <div style="font-size:1.4rem; margin-bottom:0.5rem;">🧘</div>
+          <h4 style="font-size:0.95rem; margin-bottom:0.4rem;">Self-discipline</h4>
+          <p style="font-size:0.85rem; color:var(--text-muted);">Controlling hunger trains you to control other impulses — anger, greed, dishonesty. Fasting is a practice run for year-round character.</p>
+        </div>
+        <div class="card" style="padding:1.2rem; border-top:3px solid #8A3AC8;">
+          <div style="font-size:1.4rem; margin-bottom:0.5rem;">❤️</div>
+          <h4 style="font-size:0.95rem; margin-bottom:0.4rem;">Empathy in action</h4>
+          <p style="font-size:0.85rem; color:var(--text-muted);">Experiencing hunger as a choice makes it impossible to forget those for whom hunger isn't. Charity giving surges during Ramadan.</p>
+        </div>
+      </div>
+
+
+      <!-- ─────────────────────────────────
+           SECTION 2: THE MEANING
+           ─────────────────────────────────── -->
+      <h2 id="meaning" class="animate-in">The Deeper Meaning of Fasting</h2>
+
+      <div class="key-concept animate-in">
+        <span class="arabic" style="font-size: 1.4rem; text-align: center;">يَا أَيُّهَا الَّذِينَ آمَنُوا كُتِبَ عَلَيْكُمُ الصِّيَامُ</span>
+        <p class="mt-2" style="text-align:center;">
+          <strong>"O you who believe, fasting has been prescribed for you as it was prescribed for those before you, so that you may become God-conscious." — Quran 2:183</strong>
+        </p>
+      </div>
+
+      <p class="animate-in">
+        This Quranic verse explains fasting's core purpose: becoming more mindful of God and more compassionate toward others. When you feel hunger by choice, it connects you to millions around the world for whom hunger isn't a choice.
+      </p>
+
+      <div class="card animate-in mt-2">
+        <div class="steps-container">
+          <div class="step-item">
+            <div class="step-num" style="font-size: 1rem;">🌙</div>
+            <div class="step-content">
+              <h4>The Month of Ramadan</h4>
+              <p>Ramadan follows the lunar calendar — shifting about 10 days earlier each year so it rotates across seasons, lasting 29 or 30 days depending on the moon sighting.</p>
+            </div>
+          </div>
+          <div class="step-item">
+            <div class="step-num" style="font-size: 1rem;">🤲</div>
+            <div class="step-content">
+              <h4>Intention (Niyyah)</h4>
+              <p>Fasting starts with a quiet, sincere intention in the heart — reminding yourself this is an act of faith, not just skipping meals.</p>
+            </div>
+          </div>
+          <div class="step-item">
+            <div class="step-num" style="font-size: 1rem;">🕌</div>
+            <div class="step-content">
+              <h4>Nightly Community Prayers</h4>
+              <p>Evenings bring peaceful optional prayers at the mosque after sunset and nightfall, where the Quran is recited aloud throughout the month.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+
+      <!-- ─────────────────────────────────
+           SECTION 3: A DAY IN RAMADAN
+           Interactive timeline
+           ─────────────────────────────────── -->
+      <h2 id="day-in-ramadan" class="animate-in">A Day in Ramadan</h2>
+      <p class="animate-in">
+        Click each moment to explore what happens throughout a typical fasting day. Times shift with the season and location, but this is the general rhythm.
+      </p>
+
+      <div class="timeline animate-in" id="ramadan-timeline">
+
+        <div class="timeline-item" onclick="toggleTimeline(this)">
+          <div class="timeline-dot">🌑</div>
+          <div class="timeline-body">
+            <div class="timeline-time">~4:00 – 5:00 AM · Pre-Dawn</div>
+            <h4>Suhoor — The Pre-Dawn Meal</h4>
+            <p>Muslims wake before dawn to eat a simple, energizing meal before beginning the day's fast.</p>
+          </div>
+        </div>
+
+        <div class="timeline-item" onclick="toggleTimeline(this)">
+          <div class="timeline-dot">🌅</div>
+          <div class="timeline-body">
+            <div class="timeline-time">~5:30 AM · Dawn</div>
+            <h4>Fajr — The Dawn Prayer</h4>
+            <p>Fasting begins at dawn with the morning prayer — no food or drink until sunset.</p>
+          </div>
+        </div>
+
+        <div class="timeline-item" onclick="toggleTimeline(this)">
+          <div class="timeline-dot">☀️</div>
+          <div class="timeline-body">
+            <div class="timeline-time">Day Hours · Sunrise to Afternoon</div>
+            <h4>Normal Daily Life</h4>
+            <p>Muslims work, study, and go through regular routines while practicing patience and mindfulness.</p>
+          </div>
+        </div>
+
+        <div class="timeline-item" onclick="toggleTimeline(this)">
+          <div class="timeline-dot">🌇</div>
+          <div class="timeline-body">
+            <div class="timeline-time">~7:00 – 8:00 PM · Sunset</div>
+            <h4>Iftar — Breaking the Fast</h4>
+            <p>At sunset, families and friends gather to break the fast together — traditionally starting with dates and water.</p>
+          </div>
+        </div>
+
+        <div class="timeline-item" onclick="toggleTimeline(this)">
+          <div class="timeline-dot">🌃</div>
+          <div class="timeline-body">
+            <div class="timeline-time">~9:00 – 11:00 PM · Night</div>
+            <h4>Night Prayers</h4>
+            <p>Many visit the mosque for peaceful evening prayers where the Quran is recited throughout the month.</p>
+          </div>
+        </div>
+
+      </div>
+
+
+      <!-- ─────────────────────────────────
+           SECTION 4: FASTING AROUND THE WORLD
+           ─────────────────────────────────── -->
+      <h2 id="geography" class="animate-in">Fasting Varies Around the World</h2>
+
+      <p class="animate-in">
+        Because fasting runs from dawn to sunset, daily fasting hours vary by country and season.
+      </p>
+
+      <div class="card animate-in mt-2" style="padding:1.5rem;">
+        <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:1rem; text-align:center;">
+          <div style="padding:1rem; background:rgba(138,58,200,0.06); border-radius:var(--radius-md); border:1px solid rgba(138,58,200,0.2);">
+            <div style="font-size:1.5rem; margin-bottom:0.4rem;">🇳🇴</div>
+            <h4 style="font-size:0.9rem; color:#C07BF5; margin-bottom:0.3rem;">Norway (Summer)</h4>
+            <div style="font-size:1.6rem; font-weight:800; font-family:'Outfit',sans-serif; color:var(--white);">~20hrs</div>
+            <p style="font-size:0.78rem; color:var(--text-muted); margin-top:0.3rem;">Long northern summer days mean short nights between fasts.</p>
+          </div>
+          <div style="padding:1rem; background:rgba(138,58,200,0.06); border-radius:var(--radius-md); border:1px solid rgba(138,58,200,0.2);">
+            <div style="font-size:1.5rem; margin-bottom:0.4rem;">🕌</div>
+            <h4 style="font-size:0.9rem; color:#C07BF5; margin-bottom:0.3rem;">Saudi Arabia (Avg)</h4>
+            <div style="font-size:1.6rem; font-weight:800; font-family:'Outfit',sans-serif; color:var(--white);">~14hrs</div>
+            <p style="font-size:0.78rem; color:var(--text-muted); margin-top:0.3rem;">Daylight stays fairly consistent across seasons.</p>
+          </div>
+          <div style="padding:1rem; background:rgba(138,58,200,0.06); border-radius:var(--radius-md); border:1px solid rgba(138,58,200,0.2);">
+            <div style="font-size:1.5rem; margin-bottom:0.4rem;">🇮🇩</div>
+            <h4 style="font-size:0.9rem; color:#C07BF5; margin-bottom:0.3rem;">Indonesia</h4>
+            <div style="font-size:1.6rem; font-weight:800; font-family:'Outfit',sans-serif; color:var(--white);">~13hrs</div>
+            <p style="font-size:0.78rem; color:var(--text-muted); margin-top:0.3rem;">Near the equator, sunrise and sunset vary very little.</p>
+          </div>
+        </div>
+        <p class="mt-3" style="font-size:0.86rem; color:var(--text-muted); text-align:center;">
+          For extreme northern regions, scholars allow following the nearest region with a regular day/night cycle.
+        </p>
+      </div>
+
+      <h2 id="laylat" class="animate-in">Laylat al-Qadr: The Night of Power</h2>
+
+      <div class="laylat-box animate-in">
+        <span class="laylat-stars">✨🌙✨</span>
+        <h3>Laylat al-Qadr — The Night of Power</h3>
+        <div class="divider divider-center" style="background: linear-gradient(90deg, #8A3AC8, #C07BF5);"></div>
+        <p>
+          Falling in the final ten nights of Ramadan, the Quran describes this sacred night — when its first verses were revealed — as <strong>"better than a thousand months"</strong> (97:3). Muslims spend these nights in extra prayer, reading Quran, and personal reflection.
+        </p>
+      </div>
+
+
+      <!-- ─────────────────────────────────
+           SECTION 5: WHO IS EXEMPT
+           ─────────────────────────────────── -->
+      <h2 id="exemptions" class="animate-in">Who Is Exempt from Fasting?</h2>
+
+      <p class="animate-in">
+        Islam is clear that faith should never cause harm. Anyone whose health or situation makes fasting difficult is excused — they either make up missed days later when able, or feed someone in need instead.
+      </p>
+
+      <div class="exemptions-grid animate-in">
+        <div class="exemption-card">
+          <div class="exemption-icon">🤒</div>
+          <h4>The Ill</h4>
+          <p>Anyone sick or managing a health condition simply makes up missed days when recovered (or feeds someone in need if chronic).</p>
+        </div>
+        <div class="exemption-card">
+          <div class="exemption-icon">✈️</div>
+          <h4>Travelers</h4>
+          <p>Those on a long journey may pause fasting and make up those days after returning home.</p>
+        </div>
+        <div class="exemption-card">
+          <div class="exemption-icon">🤰</div>
+          <h4>Pregnant &amp; Nursing Women</h4>
+          <p>Mothers protecting their own or their baby's health are excused and make up days later.</p>
+        </div>
+        <div class="exemption-card">
+          <div class="exemption-icon">🩺</div>
+          <h4>Monthly Cycles</h4>
+          <p>Women during menstruation pause fasting and comfortably make up those days afterward.</p>
+        </div>
+        <div class="exemption-card">
+          <div class="exemption-icon">👴</div>
+          <h4>The Elderly</h4>
+          <p>Older adults unable to fast safely simply provide a meal for someone in need for each missed day.</p>
+        </div>
+        <div class="exemption-card">
+          <div class="exemption-icon">👧</div>
+          <h4>Children</h4>
+          <p>Fasting isn't required before growing up, though kids often join for half-days for fun.</p>
+        </div>
+      </div>
+
+
+      <!-- ─────────────────────────────────
+           SECTION 6: QUIZ
+           ─────────────────────────────────── -->
+      <h2 id="eid" class="animate-in">The Reward: Celebrating Eid al-Fitr 🎉</h2>
+
+      <p class="animate-in">
+        When Ramadan ends, Muslims celebrate <strong class="text-gold">Eid al-Fitr</strong> — beginning with morning community prayer, followed by family meals, gifts, and sharing charity beforehand so everyone can celebrate together.
+      </p>
+
+      <a href="eid.html" class="btn btn-outline animate-in mt-3" style="display:inline-flex; gap:0.5rem;">
+        🌙 Learn About the Two Eids →
+      </a>
+
+      <h2 id="quiz" class="animate-in">Test Your Understanding</h2>
+      <p class="animate-in">Answer these 3 questions to check what you've learned about Sawm.</p>
+
+      <div class="card animate-in mt-2">
+        <div id="sawm-quiz"></div>
+      </div>
+
+
+      <!-- Quick Page Check -->
+      <div id="page-check-widget" data-topic="sawm" class="animate-in"></div>
+
+
+      <!-- BOTTOM NAVIGATION -->
+      <div class="lesson-nav">
+        <a href="zakat.html" class="lesson-nav-btn">
+          <small>← Previous Lesson</small>
+          <span>Zakat (Charity)</span>
+        </a>
+        <a href="hajj.html" class="lesson-nav-btn" style="text-align:right;">
+          <small>Next Lesson →</small>
+          <span>Hajj (Pilgrimage)</span>
+        </a>
+      </div>
+
+    </main>
+  </div>
+
+
+  <!-- Footer -->
+  <footer class="footer" style="position:relative; z-index:1;">
+    <p>Five Pillars of Islam — An Educational Resource · Created for CS 6460</p>
+  </footer>
+
+
+  <!-- ─────────────────────────────────────────────
+       JAVASCRIPT
+       ───────────────────────────────────────────── -->
+  <script src="../js/progress.js"></script>
+  <script src="../js/quiz.js"></script>
+  <script src="../js/main.js"></script>
+
+  <script>
+    /* ─────────────────────────────────────────
+       SAWM QUIZ QUESTIONS
+       ───────────────────────────────────────── */
+    const sawmQuestions = [
+      {
+        question: "What does Sawm (fasting) during Ramadan require Muslims to abstain from?",
+        options: [
+          "Only food and water",
+          "Food, drink, smoking, and bad behavior from dawn to sunset",
+          "All worldly activities including work and school",
+          "Food only, but drinking water is allowed"
+        ],
+        correct: 1,
+        explanation: "Sawm requires abstaining from food, drink, smoking, and sexual relations — and also from bad speech and behavior — from the pre-dawn meal (Suhoor) until sunset (Iftar). It is a comprehensive act of self-discipline, not just skipping meals."
+      },
+      {
+        question: "What is 'Laylat al-Qadr' and why is it significant?",
+        options: [
+          "The first night of Ramadan when fasting begins",
+          "The last night of Ramadan celebrated with fireworks",
+          "The Night of Power — believed to be better than a thousand months, when the Quran's first verses were revealed",
+          "The night Muslims pay their Zakat during Ramadan"
+        ],
+        correct: 2,
+        explanation: "Laylat al-Qadr (Night of Power) falls in the last ten nights of Ramadan — specifically the odd nights. The Quran describes it as 'better than a thousand months' (97:3). It is believed to be the night the first Quranic verses were revealed to Prophet Muhammad, making it the holiest night of the Islamic year."
+      },
+      {
+        question: "Which of the following correctly describes who is EXEMPT from fasting?",
+        options: [
+          "Only children under 10 years old",
+          "Anyone who finds fasting difficult or uncomfortable",
+          "The ill, travelers, pregnant or nursing women, menstruating women, and the elderly",
+          "People who are not Arab"
+        ],
+        correct: 2,
+        explanation: "Islam explicitly exempts those for whom fasting would cause harm: the sick, travelers, pregnant and nursing women, menstruating women, the elderly, and children. Most are expected to make up the missed days (Qada) later; those permanently unable may pay Fidya — feeding a needy person for each missed day."
+      }
+    ];
+
+    /* Initialize the Sawm quiz */
+    initQuiz('sawm-quiz', sawmQuestions, 'sawm');
+
+
+    /* ─────────────────────────────────────────
+       TIMELINE TOGGLE INTERACTION
+       PSEUDOCODE:
+       - When a timeline item is clicked:
+         1. If already active, remove .active (collapse)
+         2. Otherwise, set all items inactive, make this one active
+       ───────────────────────────────────────── */
+    function toggleTimeline(item) {
+      const wasActive = item.classList.contains('active');
+      /* Remove active from all */
+      document.querySelectorAll('.timeline-item').forEach(function(el) {
+        el.classList.remove('active');
+      });
+      /* If it wasn't already active, activate it */
+      if (!wasActive) {
+        item.classList.add('active');
+      }
+    }
+  </script>
+
+</body>
+</html>

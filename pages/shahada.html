@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!--
+    PSEUDOCODE — SHAHADA LESSON PAGE:
+    1. Meta tags for SEO + responsive viewport
+    2. Load global stylesheet
+    3. Page structure:
+       a. Navbar with active link on "Shahada"
+       b. Lesson sidebar (left) with progress checkmarks
+       c. Main content (right): intro → meaning → significance
+          → daily life → quiz
+       d. Bottom nav: Previous Lesson / Next Lesson
+       e. Footer
+    4. Load JS: progress tracker, quiz engine, main logic
+    5. Initialize quiz with 3 Shahada-specific questions
+  -->
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Learn about Shahada, the Islamic Declaration of Faith — the first and most fundamental pillar of Islam." />
+  <title>Shahada — Declaration of Faith | Five Pillars of Islam</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/images/favicon.svg" />
+  <link rel="stylesheet" href="../css/styles.css" />
+
+  <style>
+    /* ─────────────────────────────────────────
+       LESSON PAGE LAYOUT
+       PSEUDOCODE:
+       - Use a 2-column grid: sidebar (250px) + main content
+       - Sidebar is fixed so it stays visible while scrolling
+       - On mobile: sidebar becomes a horizontal bar at top
+       ───────────────────────────────────────── */
+    .lesson-layout {
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      gap: 2rem;
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 7rem 1.5rem 3rem;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* SIDEBAR: lesson progress tracker */
+    .lesson-sidebar {
+      position: sticky;
+      top: 5rem;      /* Below the fixed navbar */
+      max-height: calc(100vh - 6rem);
+      overflow-y: auto;
+      padding: 1.15rem 1.25rem;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-lg);
+    }
+
+    .sidebar-title {
+      font-family: 'Outfit', sans-serif;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 0.65rem;
+    }
+
+    .sidebar-nav {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+
+    .sidebar-link {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      padding: 0.42rem 0.7rem;
+      border-radius: var(--radius-sm);
+      font-size: 0.84rem;
+      color: var(--text-body);
+      text-decoration: none;
+      transition: all var(--transition);
+    }
+
+    .sidebar-link:hover { background: rgba(200,151,58,0.08); color: var(--white); }
+    .sidebar-link.active { background: rgba(200,151,58,0.12); color: var(--gold-light); }
+    .sidebar-link.completed { color: var(--correct); }
+
+    .sidebar-check {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 2px solid var(--glass-border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.65rem;
+      flex-shrink: 0;
+    }
+    .sidebar-link.completed .sidebar-check {
+      background: var(--correct);
+      border-color: var(--correct);
+      color: var(--navy);
+    }
+
+    /* MAIN CONTENT area */
+    .lesson-content {
+      max-width: 720px;
+    }
+
+    .lesson-content h2 {
+      margin-top: 3rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid var(--glass-border);
+    }
+    .lesson-content h2:first-of-type {
+      margin-top: 0;
+      padding-top: 0;
+      border-top: none;
+    }
+
+    /* Key concept highlight box */
+    .key-concept {
+      background: rgba(200,151,58,0.08);
+      border-left: 4px solid var(--gold);
+      border-radius: 0 var(--radius-md) var(--radius-md) 0;
+      padding: 1.2rem 1.5rem;
+      margin: 1.5rem 0;
+    }
+    .key-concept p {
+      color: var(--cream);
+      font-size: 0.95rem;
+    }
+    .key-concept strong { color: var(--gold-light); }
+
+    /* Lesson bottom navigation (Previous / Next) */
+    .lesson-nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 3rem;
+      padding-top: 2rem;
+      border-top: 1px solid var(--glass-border);
+    }
+    .lesson-nav-btn {
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+      text-decoration: none;
+    }
+    .lesson-nav-btn small {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+    .lesson-nav-btn span {
+      color: var(--gold-light);
+      font-family: 'Outfit', sans-serif;
+      font-weight: 600;
+    }
+
+    /* Responsive: stack sidebar above content on mobile */
+    @media (max-width: 768px) {
+      .lesson-layout {
+        grid-template-columns: 1fr;
+        padding-top: 5rem;
+      }
+      .lesson-sidebar {
+        position: static;
+        padding: 1rem;
+      }
+      .sidebar-nav {
+        flex-direction: row;
+        overflow-x: auto;
+        gap: 0.3rem;
+      }
+      .sidebar-link { white-space: nowrap; font-size: 0.8rem; }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- Background pattern -->
+  <div class="geo-pattern"></div>
+
+  <!-- ─────────────────────────────────────────────
+       NAVIGATION BAR
+       Same structure as homepage, "Shahada" link is active
+       ───────────────────────────────────────────── -->
+  <nav class="navbar" id="navbar">
+    <a href="../index.html" class="nav-logo">
+      <span class="star">☪</span> Five Pillars
+    </a>
+    <ul class="nav-links" id="nav-links">
+      <li><a href="../index.html">Home</a></li>
+      <li class="nav-pillars-wrap">
+        <ul class="nav-pillars-group">
+          <li><a href="shahada.html" class="active">Shahada</a></li>
+          <li><a href="salah.html">Salah</a></li>
+          <li><a href="zakat.html">Zakat</a></li>
+          <li><a href="sawm.html">Sawm</a></li>
+          <li><a href="hajj.html">Hajj</a></li>
+        </ul>
+      </li>
+      <li><a href="myth-or-fact.html">Myth or Fact</a></li>
+      <li><a href="wudu.html">Wudu</a></li>
+      <li><a href="eid.html">Eid</a></li>
+      <li><a href="faq.html">FAQ</a></li>
+    </ul>
+    <div class="nav-progress" id="nav-progress">
+      <span>Progress</span>
+      <div class="nav-progress-bar">
+        <div class="nav-progress-fill" id="progress-fill" style="width: 0%"></div>
+      </div>
+      <span id="progress-text">0%</span>
+    </div>
+    <div class="hamburger" id="hamburger" onclick="toggleMenu()">
+      <span></span><span></span><span></span>
+    </div>
+  </nav>
+
+
+  <!-- ─────────────────────────────────────────────
+       LESSON LAYOUT: SIDEBAR + MAIN CONTENT
+       ───────────────────────────────────────────── -->
+  <div class="lesson-layout">
+
+    <!-- ─────────────────────────────────────────
+         LEFT SIDEBAR: Lesson Navigation
+         PSEUDOCODE:
+         - Lists all pillars as links
+         - Current page (Shahada) is highlighted .active
+         - Completed lessons show green checkmark
+         - Sidebar stays fixed while content scrolls
+         ───────────────────────────────────────── -->
+    <aside class="lesson-sidebar">
+      <div class="sidebar-title">📚 Lessons</div>
+      <nav class="sidebar-nav">
+        <a href="shahada.html" class="sidebar-link active" id="sidebar-shahada">
+          <span class="sidebar-check">1</span> Shahada
+        </a>
+        <a href="salah.html" class="sidebar-link" id="sidebar-salah">
+          <span class="sidebar-check">2</span> Salah
+        </a>
+        <a href="zakat.html" class="sidebar-link" id="sidebar-zakat">
+          <span class="sidebar-check">3</span> Zakat
+        </a>
+        <a href="sawm.html" class="sidebar-link" id="sidebar-sawm">
+          <span class="sidebar-check">4</span> Sawm
+        </a>
+        <a href="hajj.html" class="sidebar-link" id="sidebar-hajj">
+          <span class="sidebar-check">5</span> Hajj
+        </a>
+      </nav>
+
+      <div style="margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--glass-border);">
+        <div class="sidebar-title">📋 On This Page</div>
+        <nav class="sidebar-nav">
+          <a href="#intro" class="sidebar-link"><span style="color:var(--gold);">›</span> Introduction</a>
+          <a href="#meaning" class="sidebar-link"><span style="color:var(--gold);">›</span> The Meaning</a>
+          <a href="#why-matters" class="sidebar-link"><span style="color:var(--gold);">›</span> Why It Matters</a>
+          <a href="#the-message" class="sidebar-link"><span style="color:var(--gold);">›</span> The Prophets</a>
+          <a href="#quiz" class="sidebar-link"><span style="color:var(--gold);">›</span> Quiz</a>
+        </nav>
+      </div>
+    </aside>
+
+    <!-- ─────────────────────────────────────────
+         MAIN CONTENT: Shahada Lesson
+         PSEUDOCODE:
+         - Page header: badge + title + Arabic + subtitle
+         - Section 1: Introduction (what is the Shahada?)
+         - Section 2: The Meaning (Arabic + translation)
+         - Section 3: Why It Matters (significance)
+         - Section 4: In Daily Life (practical context)
+         - Section 5: Quiz (3 questions via quiz.js)
+         - Bottom nav: Home ← → Next: Salah
+         ───────────────────────────────────────── -->
+    <main class="lesson-content">
+
+      <!-- Page Header -->
+      <div class="animate-in">
+        <span class="badge badge-gold">Pillar 1 of 5</span>
+        <h1 class="mt-2">Shahada</h1>
+        <span class="arabic" style="text-align:left;">الشهادة</span>
+        <div class="divider"></div>
+        <p>The Declaration of Faith — the most fundamental statement in Islam and the entry point for understanding what Muslims believe.</p>
+      </div>
+
+      <!-- AT A GLANCE STRIP -->
+      <div class="card animate-in mt-2" style="padding: 1.2rem 1.5rem;">
+        <div style="display:grid; grid-template-columns: repeat(3,1fr); gap:1rem; text-align:center;">
+          <div>
+            <div style="font-size:1.6rem; font-weight:800; font-family:'Outfit',sans-serif; color:var(--gold-light);">1st</div>
+            <div style="font-size:0.8rem; color:var(--text-muted); margin-top:0.2rem;">Pillar of Islam</div>
+          </div>
+          <div>
+            <div style="font-size:1.6rem; font-weight:800; font-family:'Outfit',sans-serif; color:var(--gold-light);">🙏</div>
+            <div style="font-size:0.8rem; color:var(--text-muted); margin-top:0.2rem;">Recited in every prayer</div>
+          </div>
+          <div>
+            <div style="font-size:1.6rem; font-weight:800; font-family:'Outfit',sans-serif; color:var(--gold-light);">2</div>
+            <div style="font-size:0.8rem; color:var(--text-muted); margin-top:0.2rem;">Parts to the declaration</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ─────────────────────────────────
+           SECTION 1: INTRODUCTION
+           ─────────────────────────────────── -->
+      <h2 id="intro" class="animate-in">What Is the Shahada?</h2>
+
+      <p class="animate-in">
+        The Shahada is the Islamic declaration of faith — a single sentence that captures the entire foundation of what Muslims believe. Reciting it sincerely, in front of witnesses, is all that's required to become Muslim. No elaborate ceremony, no intermediary. Just a direct commitment between a person and God.
+      </p>
+
+      <div class="grid-2 animate-in mt-2" style="gap:1rem;">
+        <div class="card" style="padding:1.2rem; border-top:3px solid var(--gold);">
+          <div style="font-size:1.4rem; margin-bottom:0.5rem;">🌟</div>
+          <h4 style="font-size:0.95rem; margin-bottom:0.4rem;">Entry into Islam</h4>
+          <p style="font-size:0.85rem; color:var(--text-muted);">Simply understanding and sincerely declaring the Shahada makes someone a Muslim — no baptism or priest required.</p>
+        </div>
+        <div class="card" style="padding:1.2rem; border-top:3px solid var(--gold);">
+          <div style="font-size:1.4rem; margin-bottom:0.5rem;">🔄</div>
+          <h4 style="font-size:0.95rem; margin-bottom:0.4rem;">A Constant Reminder</h4>
+          <p style="font-size:0.85rem; color:var(--text-muted);">The Shahada isn't said once and forgotten — it is repeated daily by Muslims in every single prayer as a living affirmation of faith.</p>
+        </div>
+      </div>
+
+
+      <!-- ─────────────────────────────────
+           SECTION 2: THE MEANING
+           ─────────────────────────────────── -->
+      <h2 id="meaning" class="animate-in">The Meaning of the Shahada</h2>
+
+      <div class="key-concept animate-in">
+        <span class="arabic" style="font-size: 1.6rem; text-align: center;">
+          لَا إِلَٰهَ إِلَّا ٱللَّٰهُ مُحَمَّدٌ رَسُولُ ٱللَّٰهِ
+        </span>
+        <p class="mt-2" style="text-align:center;">
+          <strong>"There is no god but God, and Muhammad is the Messenger of God."</strong>
+        </p>
+      </div>
+
+      <p class="animate-in">
+        The Shahada has two parts, each carrying deep meaning:
+      </p>
+
+      <p class="animate-in">
+        <strong class="text-gold">Part 1 — "There is no god but God":</strong>
+        This is <em>Tawhid</em> — believing in one merciful Creator who has no partners or equals. Because there is one God for everyone, all humans stand equal before Him regardless of race, wealth, or background.
+      </p>
+
+      <p class="animate-in">
+        <strong class="text-gold">Part 2 — "Muhammad is the Messenger of God":</strong>
+        This recognizes Muhammad (peace be upon him) as the final human prophet in the same line as Abraham, Moses, and Jesus. Muslims follow his example of kindness, justice, and compassion — and worship God alone, never any prophet.
+      </p>
+
+
+      <!-- ─────────────────────────────────
+           SECTION 3: WHY IT MATTERS
+           ─────────────────────────────────── -->
+      <h2 id="why-matters" class="animate-in">Why the Shahada Matters</h2>
+
+      <p class="animate-in">
+        The Shahada is more than words — it's a complete worldview. By declaring one God, a Muslim rejects the idea that money, power, or status deserve ultimate devotion. It's the thread connecting every other pillar: you pray <em>to</em> that one God, give charity <em>for</em> His sake, fast to grow <em>closer</em> to Him.
+      </p>
+
+      <div class="key-concept animate-in">
+        <strong>The simplest answer to "What do Muslims believe?"</strong>
+        <p class="mt-1">One God. One final messenger. Everything else in Islam flows from this single statement.</p>
+      </div>
+
+
+      <!-- ─────────────────────────────────
+           SECTION 4: THE UNIVERSAL MESSAGE
+           ─────────────────────────────────── -->
+      <h2 id="the-message" class="animate-in">The Universal Message of All Prophets</h2>
+
+      <p class="animate-in">
+        Muslims believe that every prophet — from Adam to Muhammad — came with the exact same core message: <strong class="text-gold">worship one God alone</strong>. The Shahada isn't a new idea introduced by Islam; it's the same call every prophet delivered to their people throughout history.
+      </p>
+
+      <div class="grid-3 animate-in mt-2" style="gap:1rem;">
+        <div class="card" style="padding:1.2rem; border-top:3px solid var(--gold); text-align:center;">
+          <div style="font-size:1.4rem; margin-bottom:0.5rem;">📖</div>
+          <h4 style="font-size:0.95rem; margin-bottom:0.4rem;">Moses</h4>
+          <p style="font-size:0.82rem; color:var(--text-muted); font-style:italic;">"Hear, O Israel: The Lord our God, the Lord is One."</p>
+          <p style="font-size:0.72rem; color:var(--text-muted); margin-top:0.4rem;">— Deuteronomy 6:4</p>
+        </div>
+        <div class="card" style="padding:1.2rem; border-top:3px solid var(--gold); text-align:center;">
+          <div style="font-size:1.4rem; margin-bottom:0.5rem;">✝️</div>
+          <h4 style="font-size:0.95rem; margin-bottom:0.4rem;">Jesus</h4>
+          <p style="font-size:0.82rem; color:var(--text-muted); font-style:italic;">"The most important commandment is this: The Lord our God, the Lord is One."</p>
+          <p style="font-size:0.72rem; color:var(--text-muted); margin-top:0.4rem;">— Mark 12:29</p>
+        </div>
+        <div class="card" style="padding:1.2rem; border-top:3px solid var(--gold); text-align:center;">
+          <div style="font-size:1.4rem; margin-bottom:0.5rem;">☪️</div>
+          <h4 style="font-size:0.95rem; margin-bottom:0.4rem;">Muhammad</h4>
+          <p style="font-size:0.82rem; color:var(--text-muted); font-style:italic;">"Say: He is God, the One. God, the Eternal. He begets not, nor was He begotten."</p>
+          <p style="font-size:0.72rem; color:var(--text-muted); margin-top:0.4rem;">— Quran 112:1-3</p>
+        </div>
+      </div>
+
+      <div class="key-concept animate-in">
+        <strong>Why don't Muslims worship prophets or messengers?</strong>
+        <p class="mt-1">The Shahada says Muhammad is a <em>Messenger</em> of God — not God Himself. Muslims revere Muhammad deeply, but they do not pray to him or worship him. The same applies to all prophets: Moses, Jesus, Abraham, and others are honored as God's messengers, but worship is directed to God alone. This is the essence of Tawhid — no intermediary between a person and their Creator.</p>
+      </div>
+
+
+      <!-- ─────────────────────────────────
+           SECTION 5: QUIZ
+           PSEUDOCODE:
+           - Container div for quiz.js to render into
+           - Quiz questions defined in the script below
+           - initQuiz() called on page load
+           ─────────────────────────────────── -->
+      <h2 id="quiz" class="animate-in">Test Your Understanding</h2>
+      <p class="animate-in">Answer these 3 questions to check what you've learned about the Shahada.</p>
+
+      <div class="card animate-in mt-2">
+        <div id="shahada-quiz"></div>
+      </div>
+
+
+      <!-- Quick Page Check -->
+      <div id="page-check-widget" data-topic="shahada" class="animate-in"></div>
+
+
+      <!-- ─────────────────────────────────
+           BOTTOM NAVIGATION
+           ← Home | Next: Salah →
+           ─────────────────────────────────── -->
+      <div class="lesson-nav">
+        <a href="../index.html" class="lesson-nav-btn">
+          <small>← Back to</small>
+          <span>Home</span>
+        </a>
+        <a href="salah.html" class="lesson-nav-btn" style="text-align:right;">
+          <small>Next Lesson →</small>
+          <span>Salah (Prayer)</span>
+        </a>
+      </div>
+
+    </main>
+  </div>
+
+
+  <!-- Footer -->
+  <footer class="footer" style="position:relative; z-index:1;">
+    <p>Five Pillars of Islam — An Educational Resource · Created for CS 6460</p>
+  </footer>
+
+
+  <!-- ─────────────────────────────────────────────
+       JAVASCRIPT
+       PSEUDOCODE:
+       1. Load progress.js (updates navbar progress bar)
+       2. Load quiz.js (quiz rendering engine)
+       3. Load main.js (hamburger + animations)
+       4. Define Shahada quiz questions
+       5. Call initQuiz() to start the quiz
+       ───────────────────────────────────────────── -->
+  <script src="../js/progress.js"></script>
+  <script src="../js/quiz.js"></script>
+  <script src="../js/main.js"></script>
+
+  <script>
+    /* ─────────────────────────────────────────
+       SHAHADA QUIZ QUESTIONS
+       PSEUDOCODE:
+       - Array of 3 question objects
+       - Each has: question text, options array,
+         correct answer index, explanation string
+       - Passed to initQuiz() which renders them
+       ───────────────────────────────────────── */
+    const shahadaQuestions = [
+      {
+        question: "What does the Shahada declare?",
+        options: [
+          "That Muslims must pray five times a day",
+          "That there is no god but God, and Muhammad is His messenger",
+          "That charity is required once a year",
+          "That all prophets are equal to God"
+        ],
+        correct: 1,  /* Index of the correct answer (0-based) */
+        explanation: "The Shahada is the declaration of faith: 'There is no god but God, and Muhammad is the Messenger of God.' It affirms monotheism (Tawhid) and prophethood."
+      },
+      {
+        question: "What is 'Tawhid'?",
+        options: [
+          "The Arabic word for prayer",
+          "A type of Islamic charity",
+          "The concept of the absolute oneness of God",
+          "The name of the first mosque"
+        ],
+        correct: 2,
+        explanation: "Tawhid means the absolute oneness of God — the belief that there is only one Creator worthy of worship. It is the central theological concept in Islam."
+      },
+      {
+        question: "How do Muslims view prophets like Abraham, Moses, Jesus, and Muhammad?",
+        options: [
+          "As divine beings who should be worshipped alongside God",
+          "As human messengers who all delivered the same message: to worship the One God alone",
+          "As figures from entirely unrelated and competing religions",
+          "Only Prophet Muhammad is given importance, while other prophets are disregarded"
+        ],
+        correct: 1,
+        explanation: "Muslims believe all prophets — including Abraham, Moses, Jesus, and Muhammad — were human messengers sent by God with the same core call: to worship the One God alone (Tawhid). Muslims honor them all, but worship God alone."
+      }
+    ];
+
+    /* Initialize the quiz in the #shahada-quiz container */
+    initQuiz('shahada-quiz', shahadaQuestions, 'shahada');
+  </script>
+
+</body>
+</html>

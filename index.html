@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!--
+    PSEUDOCODE — HOMEPAGE (index.html):
+    1. Set up meta tags for SEO and responsive viewport
+    2. Load global stylesheet
+    3. Structure the page:
+       a. Navbar: logo + pillar links + progress bar + hamburger
+       b. Hero section: split-screen (headline + CTAs | pillar visual)
+       c. "How It Works" section: 3-step explanation
+       d. Pillars grid: 5 cards (hybrid layout)
+       e. "Misconceptions" teaser section
+       f. Footer
+    4. Load JavaScript: progress tracker + main logic
+  -->
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Learn about Islam through the Five Pillars — an interactive, self-paced educational experience for beginners." />
+  <title>Five Pillars of Islam — Learn the Foundations of Islam</title>
+  <link rel="icon" type="image/svg+xml" href="assets/images/favicon.svg" />
+  <link rel="stylesheet" href="css/styles.css" />
+
+  <style>
+    /* ─────────────────────────────────────────
+       HOMEPAGE-SPECIFIC STYLES
+       These only apply to the index/homepage.
+       ───────────────────────────────────────── */
+
+    /* HERO: split-screen layout (text left, visual right) */
+    .hero {
+      min-height: auto;
+      display: flex;
+      align-items: center;
+      padding: 6.8rem 1.5rem 2.5rem;
+      position: relative;
+      z-index: 1;
+    }
+    .hero-inner {
+      max-width: 1100px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4rem;
+      align-items: center;
+      width: 100%;
+    }
+
+    /* Left side: headline, subtitle, CTA buttons */
+    .hero-text h1 {
+      margin-bottom: 1rem;
+      line-height: 1.15;
+    }
+    .hero-text h1 .highlight {
+      color: var(--gold-light);
+    }
+    .hero-subtitle {
+      font-size: 1.1rem;
+      color: var(--text-muted);
+      margin-bottom: 2rem;
+      max-width: 480px;
+      line-height: 1.7;
+    }
+    .hero-ctas {
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    /* Right side: decorative pillar arrangement */
+    .hero-visual {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    /* Central glowing circle behind the pillar icons */
+    .pillar-ring {
+      width: 380px;
+      height: 380px;
+      border-radius: 50%;
+      border: 2px solid var(--glass-border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      animation: glowPulse 4s ease-in-out infinite;
+    }
+
+    /* Center text inside the ring */
+    .pillar-ring-center {
+      text-align: center;
+    }
+    .pillar-ring-center .arabic {
+      font-size: 2.2rem;
+      margin-bottom: 0.5rem;
+    }
+    .pillar-ring-center p {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    /* Small icon circles positioned around the ring */
+    .pillar-icon {
+      position: absolute;
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      background: var(--navy-mid);
+      border: 2px solid var(--glass-border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+      transition: all var(--transition);
+      cursor: pointer;
+    }
+    .pillar-icon:hover {
+      border-color: var(--gold);
+      transform: scale(1.15);
+      box-shadow: 0 0 20px var(--gold-glow);
+    }
+    /* Custom instant tooltip via data-label + CSS ::after */
+    .pillar-icon::after {
+      content: attr(data-label);
+      position: absolute;
+      bottom: -2rem;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(10,22,40,0.95);
+      color: var(--gold-light);
+      font-family: 'Outfit', sans-serif;
+      font-size: 0.72rem;
+      font-weight: 600;
+      white-space: nowrap;
+      padding: 0.25rem 0.6rem;
+      border-radius: 6px;
+      border: 1px solid rgba(200,151,58,0.3);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.1s ease;
+    }
+    .pillar-icon:hover::after {
+      opacity: 1;
+    }
+    /* Position each icon around the circle (clock positions) */
+    .pillar-icon:nth-child(2) { top: -10px;  left: 50%; transform: translateX(-50%); }   /* 12 o'clock */
+    .pillar-icon:nth-child(3) { top: 20%;  right: -15px; }                                /* 2 o'clock  */
+    .pillar-icon:nth-child(4) { bottom: 20%; right: -15px; }                               /* 4 o'clock  */
+    .pillar-icon:nth-child(5) { bottom: 20%; left: -15px; }                                /* 8 o'clock  */
+    .pillar-icon:nth-child(6) { top: 20%;  left: -15px; }                                  /* 10 o'clock */
+
+    /* How It Works section: 3 columns */
+    .how-it-works {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 2rem;
+    }
+    .how-step {
+      text-align: center;
+      padding: 2rem 1.5rem;
+    }
+    .how-step-num {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--gold), var(--gold-light));
+      color: var(--navy);
+      font-family: 'Outfit', sans-serif;
+      font-weight: 800;
+      font-size: 1.2rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 1rem;
+    }
+
+    /* Pillar cards grid (hybrid: compact with description) */
+    .pillars-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1.5rem;
+    }
+
+    .pillar-card {
+      padding: 1.8rem;
+      cursor: pointer;
+      text-decoration: none;
+      display: block;
+    }
+
+    .pillar-card-top {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 1rem;
+    }
+
+    .pillar-card-icon {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.4rem;
+      flex-shrink: 0;
+      border: 2px solid;
+    }
+
+    .pillar-card-title h3 {
+      font-size: 1.15rem;
+      margin-bottom: 0.1rem;
+    }
+
+    .pillar-card-desc {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      line-height: 1.6;
+    }
+
+    .pillar-card-footer {
+      margin-top: 1.2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .pillar-card-footer .status {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .pillar-card-footer .arrow {
+      color: var(--gold);
+      font-size: 1.2rem;
+      transition: transform var(--transition);
+    }
+
+    .pillar-card:hover .arrow {
+      transform: translateX(4px);
+    }
+
+    /* Misconceptions teaser */
+    .misconceptions-teaser {
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-lg);
+      padding: 3rem;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 3rem;
+      align-items: center;
+    }
+    .misconception-item {
+      display: flex;
+      gap: 0.8rem;
+      align-items: flex-start;
+      margin-bottom: 1rem;
+    }
+    .misconception-icon {
+      font-size: 1.3rem;
+      flex-shrink: 0;
+      margin-top: 0.1rem;
+    }
+    .misconception-item p {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+    .misconception-item strong {
+      color: var(--cream);
+    }
+
+    /* Responsive: stack on mobile */
+    @media (max-width: 768px) {
+      .hero-inner { grid-template-columns: 1fr; text-align: center; }
+      .hero-subtitle { margin: 0 auto 2rem; }
+      .hero-ctas { justify-content: center; }
+      .hero-visual { display: none; } /* Hide ring on small screens */
+      .how-it-works { grid-template-columns: 1fr; }
+      .misconceptions-teaser { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- PSEUDOCODE: Background geometric pattern (decorative, fixed) -->
+  <div class="geo-pattern"></div>
+
+  <!-- ─────────────────────────────────────────────
+       NAVIGATION BAR
+       PSEUDOCODE:
+       - Fixed at top of viewport (always visible)
+       - Left: logo with crescent icon → links to home
+       - Center: links to each pillar page
+       - Right: session progress bar (updated by progress.js)
+       - Mobile: hamburger replaces nav links
+       ───────────────────────────────────────────── -->
+  <nav class="navbar" id="navbar">
+    <a href="index.html" class="nav-logo">
+      <span class="star">☪</span>
+      Five Pillars
+    </a>
+
+    <ul class="nav-links" id="nav-links">
+      <li><a href="index.html" class="active">Home</a></li>
+      <li class="nav-pillars-wrap">
+        <ul class="nav-pillars-group">
+          <li><a href="pages/shahada.html">Shahada</a></li>
+          <li><a href="pages/salah.html">Salah</a></li>
+          <li><a href="pages/zakat.html">Zakat</a></li>
+          <li><a href="pages/sawm.html">Sawm</a></li>
+          <li><a href="pages/hajj.html">Hajj</a></li>
+        </ul>
+      </li>
+      <li><a href="pages/myth-or-fact.html">Myth or Fact</a></li>
+      <li><a href="pages/wudu.html">Wudu</a></li>
+      <li><a href="pages/eid.html">Eid</a></li>
+      <li><a href="pages/faq.html">FAQ</a></li>
+    </ul>
+
+    <!-- Progress bar: filled dynamically by progress.js -->
+    <div class="nav-progress" id="nav-progress">
+      <span>Progress</span>
+      <div class="nav-progress-bar">
+        <div class="nav-progress-fill" id="progress-fill" style="width: 0%"></div>
+      </div>
+      <span id="progress-text">0%</span>
+    </div>
+
+    <!-- Hamburger menu button (visible only on mobile) -->
+    <div class="hamburger" id="hamburger" onclick="toggleMenu()">
+      <span></span><span></span><span></span>
+    </div>
+  </nav>
+
+
+  <!-- ─────────────────────────────────────────────
+       HERO SECTION (Split-Screen)
+       PSEUDOCODE:
+       - Left column: headline, subtitle, two CTA buttons
+       - Right column: circular arrangement of 5 pillar icons
+         around a center ring with Arabic calligraphy
+       ───────────────────────────────────────────── -->
+  <section class="hero">
+    <div class="hero-inner">
+
+      <!-- LEFT: Text content -->
+      <div class="hero-text animate-in">
+        <span class="badge badge-gold mb-2">Interactive Learning Experience</span>
+        <h1>What Do Muslims <span class="highlight">Actually</span> Believe?</h1>
+        <p class="hero-subtitle">
+          Explore the Five Pillars of Islam — the core beliefs and practices that shape
+          the lives of nearly 2 billion people worldwide. No prior knowledge needed.
+          Learn at your own pace.
+        </p>
+        <div class="hero-ctas">
+          <a href="pages/shahada.html" class="btn btn-primary" id="cta-guided">
+            Start Guided Journey →
+          </a>
+          <a href="#pillars" class="btn btn-outline" id="cta-explore">
+            Explore Freely
+          </a>
+        </div>
+      </div>
+
+      <!-- RIGHT: Visual — 5 pillar icons arranged in a ring -->
+      <div class="hero-visual animate-in delay-2">
+        <div class="pillar-ring">
+          <!-- Center of ring: Arabic text -->
+          <div class="pillar-ring-center">
+            <span class="arabic">أركان الإسلام</span>
+            <p>The Five Pillars</p>
+          </div>
+          <!-- 5 icons positioned around the ring (via CSS nth-child) -->
+          <a href="pages/shahada.html" class="pillar-icon" data-label="Shahada — Faith">☝️</a>
+          <a href="pages/salah.html"   class="pillar-icon" data-label="Salah — Prayer">🕌</a>
+          <a href="pages/zakat.html"   class="pillar-icon" data-label="Zakat — Charity">🤲</a>
+          <a href="pages/sawm.html"    class="pillar-icon" data-label="Sawm — Fasting">🌙</a>
+          <a href="pages/hajj.html"    class="pillar-icon" data-label="Hajj — Pilgrimage">🕋</a>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+
+  <!-- ─────────────────────────────────────────────
+       QUICK CONFIDENCE CHECK-IN (0–5 STARS)
+       Rendered dynamically by progress.js
+       ───────────────────────────────────────────── -->
+  <section class="section" id="confidence-section" style="position:relative; z-index:1; padding: 0.5rem 0 2.5rem;">
+    <div class="container">
+      <div id="home-confidence-widget" class="animate-in delay-2"></div>
+    </div>
+  </section>
+
+
+  <!-- ─────────────────────────────────────────────
+       HOW IT WORKS SECTION
+       PSEUDOCODE:
+       - 3-step visual explanation of the learning process
+       - Each step: number circle + title + short description
+       ───────────────────────────────────────────── -->
+  <section class="section" style="position:relative; z-index:1;">
+    <div class="container">
+      <div class="section-header animate-in">
+        <span class="badge badge-gold mb-2">How It Works</span>
+        <h2>Learn in Three Simple Steps</h2>
+        <div class="divider divider-center"></div>
+      </div>
+
+      <div class="how-it-works animate-in delay-1">
+        <div class="card how-step">
+          <div class="how-step-num">1</div>
+          <h3>Choose Your Path</h3>
+          <p class="text-muted mt-2">Follow the guided journey through all five pillars in order, or jump to any topic that interests you.</p>
+        </div>
+        <div class="card how-step">
+          <div class="how-step-num">2</div>
+          <h3>Learn & Interact</h3>
+          <p class="text-muted mt-2">Read clear explanations, explore interactive activities, and see how each pillar connects to daily Muslim life.</p>
+        </div>
+        <div class="card how-step">
+          <div class="how-step-num">3</div>
+          <h3>Test & Reflect</h3>
+          <p class="text-muted mt-2">Take short quizzes with instant feedback. Track your progress and revisit any lesson anytime.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ─────────────────────────────────────────────
+       THE FIVE PILLARS SECTION
+       PSEUDOCODE:
+       - Section header with anchor #pillars
+       - Grid of 5 cards, each linking to its lesson page
+       - Each card shows: icon, pillar number badge,
+         Arabic name, English title, short description,
+         and an arrow indicator
+       ───────────────────────────────────────────── -->
+  <section class="section" id="pillars" style="position:relative; z-index:1; padding-top: 2rem;">
+    <div class="container">
+      <div class="section-header animate-in">
+        <span class="badge badge-gold mb-2">The Foundation</span>
+        <h2>The Five Pillars of Islam</h2>
+        <div class="divider divider-center"></div>
+        <p>Each pillar represents a core aspect of Muslim faith and practice. Click any to begin learning.</p>
+      </div>
+
+      <div class="pillars-grid animate-in delay-1">
+
+        <!-- PILLAR 1: SHAHADA — Declaration of Faith -->
+        <a href="pages/shahada.html" class="card pillar-card pillar-1" id="card-shahada" style="border-top: 3px solid var(--pillar-color);">
+          <div class="pillar-card-top">
+            <div class="pillar-card-icon" style="border-color: var(--pillar-color); color: var(--pillar-color);">☝️</div>
+            <div class="pillar-card-title">
+              <span class="badge badge-gold" style="font-size:0.65rem;">Pillar 1</span>
+              <h3>Shahada</h3>
+              <span class="arabic" style="font-size:1rem; margin:0;">الشهادة</span>
+            </div>
+          </div>
+          <p class="pillar-card-desc">
+            The declaration of faith — the most fundamental expression of Islamic belief.
+            Understand what it means to affirm the oneness of God.
+          </p>
+          <div class="pillar-card-footer">
+            <span class="status" id="status-shahada">Not started</span>
+            <span class="arrow">→</span>
+          </div>
+        </a>
+
+        <!-- PILLAR 2: SALAH — Prayer -->
+        <a href="pages/salah.html" class="card pillar-card pillar-2" id="card-salah" style="border-top: 3px solid var(--pillar-color);">
+          <div class="pillar-card-top">
+            <div class="pillar-card-icon" style="border-color: var(--pillar-color); color: var(--pillar-color);">🕌</div>
+            <div class="pillar-card-title">
+              <span class="badge badge-gold" style="font-size:0.65rem;">Pillar 2</span>
+              <h3>Salah</h3>
+              <span class="arabic" style="font-size:1rem; margin:0;">الصلاة</span>
+            </div>
+          </div>
+          <p class="pillar-card-desc">
+            The five daily prayers that anchor a Muslim's day. Explore the
+            steps of Wudu and prayer through an interactive walkthrough.
+          </p>
+          <div class="pillar-card-footer">
+            <span class="status" id="status-salah">Not started</span>
+            <span class="arrow">→</span>
+          </div>
+        </a>
+
+        <!-- PILLAR 3: ZAKAT — Charity -->
+        <a href="pages/zakat.html" class="card pillar-card pillar-3" id="card-zakat" style="border-top: 3px solid var(--pillar-color);">
+          <div class="pillar-card-top">
+            <div class="pillar-card-icon" style="border-color: var(--pillar-color); color: var(--pillar-color);">🤲</div>
+            <div class="pillar-card-title">
+              <span class="badge badge-gold" style="font-size:0.65rem;">Pillar 3</span>
+              <h3>Zakat</h3>
+              <span class="arabic" style="font-size:1rem; margin:0;">الزكاة</span>
+            </div>
+          </div>
+          <p class="pillar-card-desc">
+            Giving 2.5% of savings to those in need. Learn how charity
+            is built into the fabric of Islamic practice.
+          </p>
+          <div class="pillar-card-footer">
+            <span class="status" id="status-zakat">Not started</span>
+            <span class="arrow">→</span>
+          </div>
+        </a>
+
+        <!-- PILLAR 4: SAWM — Fasting -->
+        <a href="pages/sawm.html" class="card pillar-card pillar-4" id="card-sawm" style="border-top: 3px solid var(--pillar-color);">
+          <div class="pillar-card-top">
+            <div class="pillar-card-icon" style="border-color: var(--pillar-color); color: var(--pillar-color);">🌙</div>
+            <div class="pillar-card-title">
+              <span class="badge badge-gold" style="font-size:0.65rem;">Pillar 4</span>
+              <h3>Sawm</h3>
+              <span class="arabic" style="font-size:1rem; margin:0;">الصوم</span>
+            </div>
+          </div>
+          <p class="pillar-card-desc">
+            Fasting during Ramadan — from dawn to sunset. Discover how
+            self-discipline strengthens faith and empathy.
+          </p>
+          <div class="pillar-card-footer">
+            <span class="status" id="status-sawm">Not started</span>
+            <span class="arrow">→</span>
+          </div>
+        </a>
+
+        <!-- PILLAR 5: HAJJ — Pilgrimage -->
+        <a href="pages/hajj.html" class="card pillar-card pillar-5" id="card-hajj" style="border-top: 3px solid var(--pillar-color);">
+          <div class="pillar-card-top">
+            <div class="pillar-card-icon" style="border-color: var(--pillar-color); color: var(--pillar-color);">🕋</div>
+            <div class="pillar-card-title">
+              <span class="badge badge-gold" style="font-size:0.65rem;">Pillar 5</span>
+              <h3>Hajj</h3>
+              <span class="arabic" style="font-size:1rem; margin:0;">الحج</span>
+            </div>
+          </div>
+          <p class="pillar-card-desc">
+            The sacred pilgrimage to Mecca — a journey of unity and
+            devotion every Muslim aspires to make once in their lifetime.
+          </p>
+          <div class="pillar-card-footer">
+            <span class="status" id="status-hajj">Not started</span>
+            <span class="arrow">→</span>
+          </div>
+        </a>
+
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ─────────────────────────────────────────────
+       MISCONCEPTIONS TEASER
+       PSEUDOCODE:
+       - Split: left = text intro, right = list of myths
+       - Encourages learner to explore the full
+         "Myth or Fact?" activity (built in Week 4)
+       ───────────────────────────────────────────── -->
+  <section class="section" style="position:relative; z-index:1;">
+    <div class="container">
+      <div class="misconceptions-teaser animate-in">
+        <div>
+          <span class="badge badge-gold mb-2">Common Questions</span>
+          <h2 class="mt-2">Separating Myth from Fact</h2>
+          <div class="divider"></div>
+          <p>
+            Much of what people know about Islam comes from media headlines.
+            This website will help you explore what Islam actually teaches —
+            directly from its core beliefs and practices.
+          </p>
+          <a href="pages/myth-or-fact.html" class="btn btn-outline mt-3">
+            Explore Myth or Fact →
+          </a>
+        </div>
+        <div>
+          <div class="misconception-item">
+            <span class="misconception-icon">❓</span>
+            <p><strong>"Does Islam promote violence?"</strong><br/>Islam means "peace" — learn what the Quran actually says.</p>
+          </div>
+          <div class="misconception-item">
+            <span class="misconception-icon">❓</span>
+            <p><strong>"Are Muslim women oppressed?"</strong><br/>Islam granted women rights centuries before Western nations.</p>
+          </div>
+          <div class="misconception-item">
+            <span class="misconception-icon">❓</span>
+            <p><strong>"Is Jihad a holy war?"</strong><br/>Jihad primarily means personal struggle for self-improvement.</p>
+          </div>
+          <div class="misconception-item">
+            <span class="misconception-icon">❓</span>
+            <p><strong>"Are all Muslims Arab?"</strong><br/>~80% of Muslims are non-Arab — the largest population is in Indonesia.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ─────────────────────────────────────────────
+       FOOTER
+       ───────────────────────────────────────────── -->
+  <footer class="footer" style="position:relative; z-index:1;">
+    <p>Five Pillars of Islam — An Educational Resource · Created for CS 6460</p>
+  </footer>
+
+
+  <!-- ─────────────────────────────────────────────
+       JAVASCRIPT
+       PSEUDOCODE:
+       1. Load progress.js (session-based progress tracking)
+       2. Load main.js (hamburger menu toggle + scroll animations)
+       ───────────────────────────────────────────── -->
+  <script src="js/progress.js"></script>
+  <script src="js/main.js"></script>
+
+</body>
+</html>
